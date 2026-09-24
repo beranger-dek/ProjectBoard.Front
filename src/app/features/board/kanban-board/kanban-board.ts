@@ -15,7 +15,7 @@ import { ConfirmationService } from '@openng/optimus-ui/api';
 import { TeamMember } from '../../../core/models/team-member.model';
 import { TEAM_MEMBERS } from '../../../core/data/team.data';
 import { CardColorPreset, CARD_COLOR_PRESETS } from '../../../core/data/card-colors.data';
-import { Card, Column, Priority, Comment } from '../../../core/models/board.model';
+import { Card, Column, Priority, Comment, ActivityEntry } from '../../../core/models/board.model';
 import { BoardService } from '../../../core/services/board.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { MessageService } from '@openng/optimus-ui/api';
@@ -45,8 +45,30 @@ export class KanbanBoard implements OnInit {
   boardId = '';
   boardName = '';
 
-  team: TeamMember[] = TEAM_MEMBERS;
+  team: TeamMember[] = [];
+  private readonly AVATAR_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6'];
   colorPresets = CARD_COLOR_PRESETS;
+
+  private colorForEmail(email: string): string {
+    let hash = 0;
+    for (let i = 0; i < email.length; i++) {
+      hash = email.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const index = Math.abs(hash) % this.AVATAR_COLORS.length;
+    return this.AVATAR_COLORS[index];
+  }
+
+  private buildTeam(): TeamMember[] {
+    const registeredUsers = this.auth.getAllUsers().map((u) => ({
+      id: `user:${u.email}`,
+      name: u.name,
+      color: this.colorForEmail(u.email),
+    }));
+    const placeholderNames = new Set(TEAM_MEMBERS.map((m) => m.name.toLowerCase()));
+    const dedupedRegistered = registeredUsers.filter((u) => !placeholderNames.has(u.name.toLowerCase()));
+
+    return [...TEAM_MEMBERS, ...dedupedRegistered];
+  }
 
   priorityOptions = [
     { label: 'Low', value: 'low' },
@@ -68,6 +90,8 @@ export class KanbanBoard implements OnInit {
   assigneePickerPosition = { top: 0, left: 0 };
   editingBoardName = false;
   boardNameDraft = '';
+  activityLog: ActivityEntry[] = [];
+  showActivityPanel = false;
 
   detailDrawerVisible = false;
   editingCard: Card | null = null;
@@ -89,7 +113,23 @@ export class KanbanBoard implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private elementRef: ElementRef
-  ) {}
+  ) { }
+
+
+  private get userName(): string {
+    return this.auth.currentUser()?.name ?? 'Unknown';
+  }
+
+  private logActivity(message: string) {
+    const entry = this.board.logActivity(this.userEmail, this.boardId, message, this.userName);
+    if (entry) {
+      this.activityLog.unshift(entry);
+    }
+  }
+
+  toggleActivityPanel() {
+    this.showActivityPanel = !this.showActivityPanel;
+  }
 
   private get userEmail(): string {
     return this.auth.currentUser()?.email ?? 'anonymous';
@@ -138,6 +178,8 @@ export class KanbanBoard implements OnInit {
   }
 
   ngOnInit() {
+    this.team = this.buildTeam();
+
     this.boardId = this.route.snapshot.paramMap.get('boardId') ?? '';
     const data = this.board.getBoard(this.userEmail, this.boardId);
 
@@ -148,8 +190,8 @@ export class KanbanBoard implements OnInit {
 
     this.boardName = data.name;
     this.columns = data.columns;
+    this.activityLog = data.activity ?? [];
 
-    // Backfill comments array for cards saved before this feature existed
     for (const column of this.columns) {
       for (const card of column.cards) {
         if (!card.comments) card.comments = [];
@@ -226,11 +268,13 @@ export class KanbanBoard implements OnInit {
   drop(targetColumn: Column) {
     if (!this.draggedCard || !this.draggedFromColumn) return;
     if (this.draggedFromColumn.id !== targetColumn.id) {
-      this.draggedFromColumn.cards = this.draggedFromColumn.cards.filter(
-        (c) => c.id !== this.draggedCard!.id
-      );
-      targetColumn.cards.push(this.draggedCard);
+      const card = this.draggedCard;
+      const fromTitle = this.draggedFromColumn.title;
+      this.draggedFromColumn.cards = this.draggedFromColumn.cards.filter((c) => c.id !== card.id);
+      targetColumn.cards.push(card);
       this.persist();
+
+      this.logActivity(`moved "${card.title}" from ${fromTitle} to ${targetColumn.title}`);
 
       this.messageService.add({
         severity: targetColumn.id === 'done' ? 'success' : 'info',
@@ -255,6 +299,8 @@ export class KanbanBoard implements OnInit {
     column.showInput = false;
     this.persist();
 
+    this.logActivity(`added "${title}" to ${column.title}`);
+
     this.messageService.add({
       severity: 'success',
       summary: 'Card added',
@@ -264,7 +310,7 @@ export class KanbanBoard implements OnInit {
   }
 
   deleteCard(column: Column, card: Card, event: Event) {
-    event.stopPropagation(); // don't also trigger openDetail() on the card
+    event.stopPropagation();
 
     this.confirmationService.confirm({
       target: event.target as EventTarget,
@@ -277,8 +323,42 @@ export class KanbanBoard implements OnInit {
       accept: () => {
         column.cards = column.cards.filter((c) => c.id !== card.id);
         this.persist();
+        this.logActivity(`deleted "${card.title}" from ${column.title}`);
       },
     });
+  }
+
+  dropOnCard(targetCard: Card, targetColumn: Column, event: Event) {
+    event.stopPropagation(); // don't also trigger the column's own onDrop
+
+    if (!this.draggedCard || !this.draggedFromColumn) return;
+    if (this.draggedCard.id === targetCard.id) return; // dropped on itself, no-op
+
+    const card = this.draggedCard;
+    const sourceColumn = this.draggedFromColumn;
+
+    // Remove from source column
+    sourceColumn.cards = sourceColumn.cards.filter((c) => c.id !== card.id);
+
+    // Insert at the target card's position in the target column
+    const targetIndex = targetColumn.cards.findIndex((c) => c.id === targetCard.id);
+    targetColumn.cards.splice(targetIndex, 0, card);
+
+    this.persist();
+
+    if (sourceColumn.id !== targetColumn.id) {
+      this.logActivity(`moved "${card.title}" from ${sourceColumn.title} to ${targetColumn.title}`);
+      this.messageService.add({
+        severity: targetColumn.id === 'done' ? 'success' : 'info',
+        summary: targetColumn.id === 'done' ? 'Task completed' : 'Task moved',
+        detail: `"${card.title}" moved to ${targetColumn.title}`,
+        life: 2500,
+      });
+    } else {
+      this.logActivity(`reordered "${card.title}" in ${targetColumn.title}`);
+    }
+
+    this.dragOverColumnId = null;
   }
 
   startEditBoardName() {
@@ -320,6 +400,12 @@ export class KanbanBoard implements OnInit {
 
     const member = this.team.find((m) => m.id === memberId);
     if (member) {
+      this.logActivity(
+        wasAssigned
+          ? `unassigned ${member.name} from "${card.title}"`
+          : `assigned ${member.name} to "${card.title}"`
+      );
+
       this.messageService.add({
         severity: 'info',
         summary: wasAssigned ? 'Unassigned' : 'Assigned',
@@ -330,7 +416,6 @@ export class KanbanBoard implements OnInit {
       });
     }
   }
-
   toggleAssigneePicker(card: Card, event: MouseEvent) {
     event.stopPropagation();
 
@@ -422,8 +507,7 @@ export class KanbanBoard implements OnInit {
     if (!title) return;
 
     const id = `col-${Date.now()}-${this.nextColumnNum++}`;
-    // Insert before the Done column so Done always stays last
-    const doneIndex = this.columns.findIndex((c) => c.id === DONE_COLUMN_ID);
+    const doneIndex = this.columns.findIndex((c) => c.id === 'done');
     const newColumn: Column = { id, title, cards: [], newCardTitle: '', showInput: false };
 
     if (doneIndex === -1) {
@@ -436,6 +520,8 @@ export class KanbanBoard implements OnInit {
     this.showAddColumnInput = false;
     this.persist();
 
+    this.logActivity(`created column "${title}"`);
+
     this.messageService.add({
       severity: 'success',
       summary: 'Column added',
@@ -444,12 +530,14 @@ export class KanbanBoard implements OnInit {
     });
   }
 
+
   deleteColumn(column: Column, event: Event) {
     if (column.id === 'done') return;
 
     const doDelete = () => {
       this.columns = this.columns.filter((c) => c.id !== column.id);
       this.persist();
+      this.logActivity(`deleted column "${column.title}"`);
       this.messageService.add({
         severity: 'warn',
         summary: 'Column deleted',
@@ -482,7 +570,9 @@ export class KanbanBoard implements OnInit {
       const matchesText =
         !text ||
         card.title.toLowerCase().includes(text) ||
-        card.description.toLowerCase().includes(text);
+        card.description.toLowerCase().includes(text) ||
+        column.title.toLowerCase().includes(text) ||
+        this.getAssignees(card).some((a) => a.name.toLowerCase().includes(text));
 
       const matchesAssignee =
         this.filterAssigneeIds.length === 0 ||
@@ -503,13 +593,13 @@ export class KanbanBoard implements OnInit {
 
   // --- Comments ---
 
-newCommentText = '';
+  newCommentText = '';
 
   addComment(card: Card) {
     const text = this.newCommentText.trim();
     if (!text) return;
 
-    const authorName = this.auth.currentUser()?.name ?? 'Unknown';
+    const authorName = this.userName;
 
     card.comments.push({
       id: this.nextCommentId++,
@@ -520,10 +610,11 @@ newCommentText = '';
 
     this.newCommentText = '';
     this.persist();
+    this.logActivity(`commented on "${card.title}"`);
   }
 
   deleteComment(card: Card, comment: Comment) {
-  card.comments = card.comments.filter((c) => c.id !== comment.id);
-  this.persist();
-}
+    card.comments = card.comments.filter((c) => c.id !== comment.id);
+    this.persist();
+  }
 }

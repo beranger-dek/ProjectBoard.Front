@@ -6,7 +6,25 @@
   } @else {
   <h1 class="board-page-title" (click)="startEditBoardName()">{{ boardName }}</h1>
   }
+  <button class="activity-toggle-btn" type="button" (click)="toggleActivityPanel()">
+    <i class="pi pi-history"></i> Activity
+  </button>
 </div>
+@if (showActivityPanel) {
+<div class="activity-panel">
+  @if (activityLog.length === 0) {
+  <div class="activity-empty">No activity yet</div>
+  } @else {
+  @for (entry of activityLog; track entry.id) {
+  <div class="activity-entry">
+    <span class="activity-author">{{ entry.authorName }}</span>
+    <span class="activity-message">{{ entry.message }}</span>
+    <span class="activity-time">{{ entry.createdAt | date:'MMM d, h:mm a' }}</span>
+  </div>
+  }
+  }
+</div>
+}
 @if (!canAddColumn) {
 <div class="column-limit-banner">
   <i class="pi pi-info-circle"></i>
@@ -144,9 +162,10 @@
     <div class="cards">
       @for (card of getFilteredCards(column); track card.id) {
 
-      <div class="card" [class.card-done]="column.id === 'done'" pDraggable="cards"
-        (onDragStart)="dragStart(card, column)" (onDragEnd)="dragEnd()" (click)="openDetail(card)"
-        [style.background]="getColorPreset(card).background" [style.color]="getColorPreset(card).text">
+      <div class="card" [class.card-done]="column.id === 'done'" pDraggable="cards" pDroppable="cards"
+        (onDragStart)="dragStart(card, column)" (onDragEnd)="dragEnd()" (onDrop)="dropOnCard(card, column, $event)"
+        (click)="openDetail(card)" [style.background]="getColorPreset(card).background"
+        [style.color]="getColorPreset(card).text">
 
         <button class="delete-btn" type="button" (click)="deleteCard(column, card, $event); $event.stopPropagation()"
           aria-label="Delete card">&times;</button>

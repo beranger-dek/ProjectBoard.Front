@@ -1,10 +1,11 @@
 import { Injectable } from '@angular/core';
-import { Board, Column } from '../models/board.model';
+import { ActivityEntry, Board, Column } from '../models/board.model';
 
 @Injectable({ providedIn: 'root' })
 export class BoardService {
   private readonly PREFIX = 'mock_boards';
-  private readonly LEGACY_KEY_PREFIX = 'mock_board'; // old single-board key, for one-time migration
+  private readonly LEGACY_KEY_PREFIX = 'mock_board';
+  private readonly MAX_ACTIVITY_ENTRIES = 50;
 
   private key(userEmail: string): string {
     return `${this.PREFIX}:${userEmail}`;
@@ -20,6 +21,7 @@ export class BoardService {
     try {
       const parsed: Board[] = JSON.parse(raw);
       this.reviveDates(parsed);
+      this.backfillDefaults(parsed);
       return parsed;
     } catch {
       return [];
@@ -36,8 +38,18 @@ export class BoardService {
     }
   }
 
-  // If someone has data from before multi-board support, wrap it into a single
-  // board named "My Board" instead of silently losing it.
+  // Boards saved before comments/activity existed won't have those fields — fill them in so the UI doesn't break
+  private backfillDefaults(boards: Board[]) {
+    for (const board of boards) {
+      if (!board.activity) board.activity = [];
+      for (const column of board.columns) {
+        for (const card of column.cards) {
+          if (!card.comments) card.comments = [];
+        }
+      }
+    }
+  }
+
   private migrateLegacyBoard(userEmail: string): Board[] {
     const legacyRaw = localStorage.getItem(`${this.LEGACY_KEY_PREFIX}:${userEmail}`);
     if (!legacyRaw) return [];
@@ -48,9 +60,11 @@ export class BoardService {
         id: `board-${Date.now()}`,
         name: 'My Board',
         columns: legacyColumns,
+        activity: [],
         createdAt: Date.now(),
       };
       this.reviveDates([migrated]);
+      this.backfillDefaults([migrated]);
       this.saveAll([migrated], userEmail);
       localStorage.removeItem(`${this.LEGACY_KEY_PREFIX}:${userEmail}`);
       return [migrated];
@@ -73,6 +87,7 @@ export class BoardService {
       id: `board-${Date.now()}`,
       name,
       columns: this.defaultColumns(),
+      activity: [],
       createdAt: Date.now(),
     };
     boards.push(board);
@@ -101,6 +116,27 @@ export class BoardService {
       board.columns = columns;
       this.saveAll(boards, userEmail);
     }
+  }
+
+  logActivity(userEmail: string, boardId: string, message: string, authorName: string): ActivityEntry | null {
+    const boards = this.loadAll(userEmail);
+    const board = boards.find((b) => b.id === boardId);
+    if (!board) return null;
+
+    const entry: ActivityEntry = {
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      message,
+      authorName,
+      createdAt: Date.now(),
+    };
+
+    board.activity.unshift(entry);
+    if (board.activity.length > this.MAX_ACTIVITY_ENTRIES) {
+      board.activity = board.activity.slice(0, this.MAX_ACTIVITY_ENTRIES);
+    }
+
+    this.saveAll(boards, userEmail);
+    return entry;
   }
 
   private defaultColumns(): Column[] {

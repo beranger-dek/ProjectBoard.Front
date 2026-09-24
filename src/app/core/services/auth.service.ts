@@ -26,6 +26,10 @@ export class AuthService {
     return raw ? JSON.parse(raw) : [];
   }
 
+  getAllUsers(): { email: string; name: string }[] {
+    return this.getUsers().map((u) => ({ email: u.email, name: u.name }));
+  }
+
   private saveUsers(users: StoredUser[]) {
     localStorage.setItem(this.USERS_KEY, JSON.stringify(users));
   }

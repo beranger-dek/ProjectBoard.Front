@@ -31,4 +31,12 @@ export interface Board {
   name: string;
   columns: Column[];
   createdAt: number;
+  activity: ActivityEntry[];
+}
+
+export interface ActivityEntry {
+  id: number;
+  message: string;
+  authorName: string;
+  createdAt: number;
 }
