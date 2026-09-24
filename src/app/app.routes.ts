@@ -10,7 +10,7 @@ export const routes: Routes = [
     {
         path: 'register',
         loadComponent: () => import("./features/auth/register/register.component").then(f => f.RegisterComponent),
-        title: "ProjectBoard | Inscription",
+        title: "ProjectBoard | Register",
         canActivate: [guestGuard]
     },
     {
@@ -20,9 +20,15 @@ export const routes: Routes = [
         canActivate: [guestGuard]
     },
     {
-        path: 'dashboard',
-        loadComponent: () => import("./features/dashboard/dashboard.component").then(f => f.DashboardComponent),
-        title: "ProjectBoard | Dashboard",
+        path: 'boards',
+        loadComponent: () => import("./features/board/board-list/board-list").then(f => f.BoardList),
+        title: "ProjectBoard | Board List",
+        canActivate: [authGuard],
+    },
+    {
+        path: 'boards/:boardId',
+        loadComponent: () => import("./features/board/kanban-board/kanban-board").then(f => f.KanbanBoard),
+        title: "ProjectBoard | Board",
         canActivate: [authGuard],
     }
 ];

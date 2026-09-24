@@ -53,7 +53,7 @@ export class RegisterComponent {
     try {
       await this.auth.register(name!, email!, password!);
       await this.auth.login(email!, password!);
-      this.router.navigate(['/dashboard']);
+      this.router.navigate(['/boards']);
     } catch (err: any) {
       this.errorMessage = err.message;
     } finally {

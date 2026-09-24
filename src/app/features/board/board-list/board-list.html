@@ -1,0 +1,59 @@
+<div class="boards-page">
+  <p-confirmpopup></p-confirmpopup>
+
+  <div class="boards-header">
+    <h1>My Boards</h1>
+    <p-button label="+ New board" (onClick)="toggleCreate()"></p-button>
+  </div>
+
+  @if (showCreateInput) {
+    <div class="create-board-form">
+      <input pInputText type="text" placeholder="Board name..." [(ngModel)]="newBoardName"
+        (keyup.enter)="createBoard()" (keyup.escape)="toggleCreate()" autofocus />
+      <p-button label="Create" size="small" (onClick)="createBoard()"></p-button>
+      <p-button label="Cancel" size="small" severity="secondary" [text]="true" (onClick)="toggleCreate()"></p-button>
+    </div>
+  }
+
+  @if (boards.length === 0) {
+    <div class="empty-state">
+      <p>You don't have any boards yet. Create one to get started.</p>
+    </div>
+  } @else {
+    <div class="boards-grid">
+      @for (b of boards; track b.id) {
+        <div class="board-card" (click)="openBoard(b)">
+          <div class="board-card-top">
+            @if (editingBoardId === b.id) {
+              <input
+                pInputText
+                type="text"
+                class="board-rename-input"
+                [(ngModel)]="editingBoardName"
+                (click)="$event.stopPropagation()"
+                (keyup.enter)="confirmRename(b, $event)"
+                (keyup.escape)="cancelRename($event)"
+                (blur)="confirmRename(b, $event)"
+                autofocus
+              />
+            } @else {
+              <span class="board-card-name">{{ b.name }}</span>
+            }
+
+            <div class="board-card-actions">
+              @if (editingBoardId !== b.id) {
+                <button class="board-edit-btn" type="button" (click)="startRename(b, $event)" aria-label="Rename board">
+                  <i class="pi pi-pencil"></i>
+                </button>
+              }
+              <button class="board-delete-btn" type="button" (click)="deleteBoard(b, $event)" aria-label="Delete board">&times;</button>
+            </div>
+          </div>
+          <div class="board-card-meta">
+            {{ b.columns.length }} columns · {{ cardCount(b) }} cards
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

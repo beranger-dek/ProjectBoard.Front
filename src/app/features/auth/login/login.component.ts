@@ -40,7 +40,7 @@ export class LoginComponent {
     const { email, password } = this.form.value;
     try {
       await this.auth.login(email!, password!);
-      this.router.navigate(['/dashboard']);
+      this.router.navigate(['/boards']);
     } catch (err: any) {
       this.errorMessage = err.message;
     } finally {
