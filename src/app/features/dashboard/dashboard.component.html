@@ -1,0 +1,6 @@
+<div style="padding: 2rem; font-family: sans-serif;">
+    <h2>Welcome, {{ auth.currentUser()?.name }} 👋</h2>
+    <p>You're logged in as {{ auth.currentUser()?.email }}</p>
+    <p-button label="Log out" severity="secondary" (onClick)="auth.logout()"></p-button>
+</div>
+<app-kanban-board></app-kanban-board>

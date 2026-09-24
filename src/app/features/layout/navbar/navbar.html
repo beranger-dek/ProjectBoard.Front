@@ -1,0 +1,22 @@
+<nav class="navbar">
+  <div class="navbar-left">
+    <span class="navbar-logo">ProjectBoard</span>
+  </div>
+
+  <div class="navbar-right">
+    @if (auth.currentUser(); as user) {
+      <div class="navbar-user">
+        <span class="navbar-avatar">{{ getInitials(user.name) }}</span>
+        <span class="navbar-username">{{ user.name }}</span>
+      </div>
+
+      <p-button
+        label="Log out"
+        severity="secondary"
+        [text]="true"
+        size="small"
+        (onClick)="auth.logout()"
+      ></p-button>
+    }
+  </div>
+</nav>

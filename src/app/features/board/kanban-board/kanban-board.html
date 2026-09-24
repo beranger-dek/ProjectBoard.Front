@@ -1,0 +1,266 @@
+<p-confirmpopup></p-confirmpopup>
+<div class="filter-bar">
+  <input
+    pInputText
+    type="text"
+    class="filter-search"
+    placeholder="Search cards..."
+    [(ngModel)]="searchText"
+  />
+
+  <p-multiselect
+    [options]="team"
+    optionLabel="name"
+    optionValue="id"
+    [(ngModel)]="filterAssigneeIds"
+    placeholder="Filter by assignee"
+    class="filter-assignee"
+  ></p-multiselect>
+
+  <p-select
+    [options]="priorityFilterOptions"
+    optionLabel="label"
+    optionValue="value"
+    [(ngModel)]="filterPriority"
+    class="filter-priority"
+  ></p-select>
+
+  @if (hasActiveFilters) {
+    <button class="clear-filters-btn" type="button" (click)="clearFilters()">
+      Clear filters
+    </button>
+  }
+</div>
+
+<div class="board">
+
+  @for (column of columns; track column.id) {
+
+  <div class="column" [class.column-drag-over]="dragOverColumnId === column.id" pDroppable="cards"
+    (onDrop)="drop(column)" (onDragEnter)="dragEnter(column)" (onDragLeave)="dragLeave()">
+
+    <div class="column-header">
+      @if (editingColumnId === column.id) {
+        <input pInputText type="text" class="column-title-input" [(ngModel)]="column.title"
+          (blur)="stopEditColumnTitle()" (keyup.enter)="stopEditColumnTitle()" autofocus />
+      } @else {
+        <span class="column-title" (click)="startEditColumnTitle(column)">{{ column.title }}</span>
+      }
+
+      <div class="column-header-actions">
+        <span class="column-count">
+          {{ getFilteredCards(column).length }}@if (hasActiveFilters) {<span class="column-count-total">/{{ column.cards.length }}</span>}
+        </span>
+        
+        <button class="column-delete-btn" type="button" (click)="deleteColumn(column, $event)" aria-label="Delete column">
+          &times;
+        </button>
+        
+      </div>
+    </div>
+
+    <div class="cards">
+      @for (card of getFilteredCards(column); track card.id) {
+
+      <div class="card" pDraggable="cards" (onDragStart)="dragStart(card, column)" (onDragEnd)="dragEnd()"
+        (click)="openDetail(card)"
+        [style.background]="getColorPreset(card).background"
+        [style.color]="getColorPreset(card).text">
+
+        <button class="delete-btn" type="button" (click)="deleteCard(column, card); $event.stopPropagation()" aria-label="Delete card">
+          &times;
+        </button>
+
+        <span class="card-title">{{ card.title }}</span>
+
+        @if (card.description) {
+          <p class="card-desc-preview">{{ card.description }}</p>
+        }
+
+        <div class="card-meta">
+          <span class="priority-chip" [class]="'priority-' + card.priority">{{ card.priority }}</span>
+          @if (card.dueDate) {
+            <span class="due-chip" [class.due-overdue]="isOverdue(card)">
+              <i class="pi pi-calendar"></i> {{ card.dueDate | date:'MMM d' }}
+            </span>
+          }
+        </div>
+
+        <div class="card-bottom">
+          <div class="assignee-wrapper" (click)="$event.stopPropagation()">
+            <div class="avatar-stack" (click)="toggleAssigneePicker(card)">
+              @for (assignee of getAssignees(card); track assignee.id) {
+                <span class="avatar avatar-small-stack" [style.background]="assignee.color" [title]="assignee.name">
+                  {{ getInitials(assignee.name) }}
+                </span>
+              }
+              <span class="avatar avatar-empty avatar-add">+</span>
+            </div>
+
+            @if (openAssigneePickerCardId === card.id) {
+              <div class="assignee-picker">
+                @for (member of team; track member.id) {
+                  <button class="assignee-option" type="button" (click)="toggleAssignee(card, member.id)">
+                    <span class="avatar avatar-small" [style.background]="member.color">
+                      {{ getInitials(member.name) }}
+                    </span>
+                    <span class="assignee-name">{{ member.name }}</span>
+                    @if (isAssigned(card, member.id)) {
+                      <i class="pi pi-check assignee-check"></i>
+                    }
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        </div>
+
+      </div>
+      }
+
+      @if (getFilteredCards(column).length === 0 && column.cards.length > 0) {
+        <div class="no-results">No cards match your filters</div>
+      }
+    </div>
+
+    <div class="add-card-area">
+      @if (column.showInput) {
+        <div class="add-card-form">
+          <input pInputText type="text" class="add-card-input" placeholder="Card title..."
+            [(ngModel)]="column.newCardTitle" (keyup.enter)="addCard(column)"
+            (keyup.escape)="toggleAddCard(column)" />
+          <div class="add-card-actions">
+            <p-button label="Add" size="small" (onClick)="addCard(column)"></p-button>
+            <p-button label="Cancel" size="small" severity="secondary" [text]="true"
+              (onClick)="toggleAddCard(column)"></p-button>
+          </div>
+        </div>
+      } @else {
+        <button class="add-card-trigger" (click)="toggleAddCard(column)">+ Add a card</button>
+      }
+    </div>
+  </div>
+  }
+
+  <div class="add-column">
+    @if (canAddColumn) {
+      @if (showAddColumnInput) {
+        <div class="add-column-form">
+          <input pInputText type="text" class="add-column-input" placeholder="Column name..."
+            [(ngModel)]="newColumnTitle" (keyup.enter)="addColumn()" (keyup.escape)="toggleAddColumn()" autofocus />
+          <div class="add-column-actions">
+            <p-button label="Add" size="small" (onClick)="addColumn()"></p-button>
+            <p-button label="Cancel" size="small" severity="secondary" [text]="true" (onClick)="toggleAddColumn()"></p-button>
+          </div>
+        </div>
+      } @else {
+        <button class="add-column-trigger" (click)="toggleAddColumn()">+ Add column</button>
+      }
+    } @else {
+      <div class="add-column-limit">Board limit reached (max {{ MAX_COLUMNS }} columns)</div>
+    }
+  </div>
+
+</div>
+
+<p-drawer [(visible)]="detailDrawerVisible" position="right" [modal]="false" styleClass="detail-drawer" (onHide)="closeDetail()">
+
+  <ng-template pTemplate="header">
+    <span class="drawer-title">Task details</span>
+  </ng-template>
+
+  @if (editingCard) {
+    <div class="detail-panel">
+
+      <div class="detail-field">
+        <label>Title</label>
+        @if (editingField === 'title') {
+          <input pInputText type="text" [(ngModel)]="editingCard.title" class="full-width detail-title-input"
+            (blur)="stopEdit()" (keyup.enter)="stopEdit()" autofocus />
+        } @else {
+          <div class="detail-title-value" (click)="startEdit('title')">
+            {{ editingCard.title }}
+          </div>
+        }
+      </div>
+
+      <div class="detail-field">
+        <label>Description</label>
+        @if (editingField === 'description') {
+          <textarea pTextarea rows="4" [(ngModel)]="editingCard.description" class="full-width"
+            (blur)="stopEdit()"></textarea>
+        } @else {
+          <div class="detail-value detail-value-clickable detail-value-multiline" (click)="startEdit('description')">
+            {{ editingCard.description || 'Click to add a description...' }}
+          </div>
+        }
+      </div>
+
+      <div class="detail-field">
+        <label>Due date</label>
+        @if (editingField === 'dueDate') {
+          <p-datepicker [(ngModel)]="editingCard.dueDate" dateFormat="M d, yy" [showIcon]="true"
+            (onSelect)="stopEdit()"></p-datepicker>
+        } @else {
+          <div class="detail-value detail-value-clickable" (click)="startEdit('dueDate')">
+            {{ editingCard.dueDate ? (editingCard.dueDate | date:'MMM d, yyyy') : 'Click to set a due date...' }}
+          </div>
+        }
+      </div>
+
+      <div class="detail-field">
+        <label>Priority</label>
+        @if (editingField === 'priority') {
+          <p-select [(ngModel)]="editingCard.priority" [options]="priorityOptions" optionLabel="label"
+            optionValue="value" (onChange)="stopEdit()"></p-select>
+        } @else {
+          <div class="detail-value detail-value-clickable" (click)="startEdit('priority')">
+            <span class="priority-chip" [class]="'priority-' + editingCard.priority">
+              {{ priorityLabel(editingCard.priority) }}
+            </span>
+          </div>
+        }
+      </div>
+
+      <div class="detail-field">
+        <label>Assignees</label>
+        <div class="assignee-checklist">
+          @for (member of team; track member.id) {
+            <button
+              class="assignee-check-row"
+              type="button"
+              [class.assignee-check-row-active]="isAssigned(editingCard, member.id)"
+              (click)="toggleAssignee(editingCard, member.id)"
+            >
+              <span class="avatar avatar-small" [style.background]="member.color">
+                {{ getInitials(member.name) }}
+              </span>
+              <span class="assignee-name">{{ member.name }}</span>
+              @if (isAssigned(editingCard, member.id)) {
+                <i class="pi pi-check assignee-check"></i>
+              }
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="detail-field">
+        <label>Card color</label>
+        <div class="color-swatch-grid">
+          @for (preset of colorPresets; track preset.id) {
+            <button
+              class="color-swatch"
+              type="button"
+              [style.background]="preset.background"
+              [class.color-swatch-active]="editingCard.colorId === preset.id"
+              [title]="preset.label"
+              (click)="setCardColor(editingCard, preset.id)"
+            ></button>
+          }
+        </div>
+      </div>
+
+    </div>
+  }
+
+</p-drawer>

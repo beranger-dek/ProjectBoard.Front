@@ -1,0 +1,41 @@
+<div class="auth-wrapper">
+  <form class="auth-card" [formGroup]="form" (ngSubmit)="submit()">
+    <h1 class="auth-title">Log in</h1>
+
+    @if (errorMessage) {
+      <p-message severity="error" [text]="errorMessage"></p-message>
+    }
+
+    <div class="field">
+      <label for="email">Email</label>
+      <input pInputText id="email" type="email" formControlName="email" class="full-width" />
+      @if (form.get('email')?.touched && form.get('email')?.invalid) {
+        <small class="error">Enter a valid email address.</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="password">Password</label>
+      <p-password
+        formControlName="password"
+        [feedback]="false"
+        [toggleMask]="true"
+        class="full-width"
+      ></p-password>
+      @if (form.get('password')?.touched && form.get('password')?.invalid) {
+        <small class="error">Password is required.</small>
+      }
+    </div>
+
+    <p-button
+      type="submit"
+      label="Log in"
+      [loading]="loading"
+      class="full-width"
+    ></p-button>
+
+    <p class="switch-link">
+      Don't have an account? <a routerLink="/register">Register</a>
+    </p>
+  </form>
+</div>

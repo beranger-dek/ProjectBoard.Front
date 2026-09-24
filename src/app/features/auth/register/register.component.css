@@ -1,0 +1,58 @@
+.auth-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--p-surface-100, #f4f5f7);
+}
+
+.auth-card {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  padding: 2.5rem;
+  width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.auth-title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin: 0 0 0.5rem;
+  text-align: center;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.field label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #444;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.error {
+  color: #d33;
+  font-size: 0.78rem;
+}
+
+.switch-link {
+  text-align: center;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.switch-link a {
+  color: var(--p-primary-color, #3b82f6);
+  font-weight: 600;
+  text-decoration: none;
+}
