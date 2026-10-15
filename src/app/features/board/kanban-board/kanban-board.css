@@ -322,6 +322,16 @@
   min-height: 120px;
   transition: box-shadow 0.15s ease, background 0.15s ease;
 }
+.card-drop-target::before {
+  content: '';
+  position: absolute;
+  top: -8px; /* sits in the gap above the card, matching .cards { gap: 0.65rem } */
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--p-primary-color, #3b82f6);
+  border-radius: 999px;
+}
 
 .card:hover {
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);

@@ -246,6 +246,19 @@ export class KanbanBoard implements OnInit {
     };
   }
 
+  dragOverCardId: number | null = null;
+
+  cardDragEnter(card: Card, event: Event) {
+    event.stopPropagation(); // don't also trigger the column's own dragEnter highlight
+    if (!this.draggedCard || this.draggedCard.id === card.id) return;
+    this.dragOverCardId = card.id;
+  }
+
+  cardDragLeave(event: Event) {
+    event.stopPropagation();
+    this.dragOverCardId = null;
+  }
+
   dragStart(card: Card, column: Column) {
     this.draggedCard = card;
     this.draggedFromColumn = column;
@@ -255,6 +268,7 @@ export class KanbanBoard implements OnInit {
     this.draggedCard = null;
     this.draggedFromColumn = null;
     this.dragOverColumnId = null;
+    this.dragOverCardId = null;
   }
 
   dragEnter(column: Column) {
@@ -329,11 +343,11 @@ export class KanbanBoard implements OnInit {
   }
 
   dropOnCard(targetCard: Card, targetColumn: Column, event: Event) {
-    event.stopPropagation(); // don't also trigger the column's own onDrop
+    event.stopPropagation();
+    this.dragOverCardId = null;
 
     if (!this.draggedCard || !this.draggedFromColumn) return;
-    if (this.draggedCard.id === targetCard.id) return; // dropped on itself, no-op
-
+    if (this.draggedCard.id === targetCard.id) return;
     const card = this.draggedCard;
     const sourceColumn = this.draggedFromColumn;
 

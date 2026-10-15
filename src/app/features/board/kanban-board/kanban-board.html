@@ -162,10 +162,14 @@
     <div class="cards">
       @for (card of getFilteredCards(column); track card.id) {
 
-      <div class="card" [class.card-done]="column.id === 'done'" pDraggable="cards" pDroppable="cards"
-        (onDragStart)="dragStart(card, column)" (onDragEnd)="dragEnd()" (onDrop)="dropOnCard(card, column, $event)"
-        (click)="openDetail(card)" [style.background]="getColorPreset(card).background"
-        [style.color]="getColorPreset(card).text">
+      <div class="card" [class.card-done]="column.id === 'done'"
+        [class.card-drop-target]="dragOverCardId === card.id"
+        pDraggable="cards" pDroppable="cards"
+        (onDragStart)="dragStart(card, column)" (onDragEnd)="dragEnd()"
+        (onDragEnter)="cardDragEnter(card, $event)" (onDragLeave)="cardDragLeave($event)"
+        (onDrop)="dropOnCard(card, column, $event)"
+        (click)="openDetail(card)"
+        [style.background]="getColorPreset(card).background" [style.color]="getColorPreset(card).text">
 
         <button class="delete-btn" type="button" (click)="deleteCard(column, card, $event); $event.stopPropagation()"
           aria-label="Delete card">&times;</button>
