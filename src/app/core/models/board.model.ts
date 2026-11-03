@@ -1,14 +1,14 @@
 export type Priority = 'low' | 'medium' | 'high';
 
 export interface Comment {
-  id: number;
+  id: string;
   authorName: string;
   text: string;
-  createdAt: number; // epoch ms
+  createdAt: number;
 }
 
 export interface Card {
-  id: number;
+  id: string;
   title: string;
   description: string;
   dueDate: Date | null;
@@ -21,22 +21,31 @@ export interface Card {
 export interface Column {
   id: string;
   title: string;
+  isFixed: boolean;
   cards: Card[];
   newCardTitle: string;
   showInput: boolean;
+}
+
+export interface ActivityEntry {
+  id: string;
+  message: string;
+  authorName: string;
+  createdAt: number;
 }
 
 export interface Board {
   id: string;
   name: string;
   columns: Column[];
-  createdAt: number;
   activity: ActivityEntry[];
+  createdAt: number;
 }
 
-export interface ActivityEntry {
-  id: number;
-  message: string;
-  authorName: string;
+export interface BoardSummary {
+  id: string;
+  name: string;
+  columnCount: number;
+  cardCount: number;
   createdAt: number;
 }

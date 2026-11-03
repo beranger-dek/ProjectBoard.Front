@@ -5,9 +5,8 @@ import { Router } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { ConfirmPopupModule } from '@openng/optimus-ui/confirmpopup';
-import { MessageService } from '@openng/optimus-ui/api';
-import { ConfirmationService } from '@openng/optimus-ui/api';
-import { Board } from '../../../core/models/board.model';
+import { ConfirmationService, MessageService } from '@openng/optimus-ui/api';
+import { BoardSummary } from '../../../core/models/board.model';
 import { BoardService } from '../../../core/services/board.service';
 import { AuthService } from '../../../core/services/auth.service';
 
@@ -20,7 +19,7 @@ import { AuthService } from '../../../core/services/auth.service';
   styleUrl: './board-list.css',
 })
 export class BoardList implements OnInit {
-  boards: Board[] = [];
+  boards: BoardSummary[] = [];
   showCreateInput = false;
   newBoardName = '';
 
@@ -35,19 +34,15 @@ export class BoardList implements OnInit {
     private messageService: MessageService
   ) {}
 
-  private get userEmail(): string {
-    return this.auth.currentUser()?.email ?? 'anonymous';
-  }
-
   ngOnInit() {
     this.refresh();
   }
 
-  private refresh() {
-    this.boards = this.board.loadAll(this.userEmail);
+  private async refresh() {
+    this.boards = await this.board.loadAll();
   }
 
-  openBoard(b: Board) {
+  openBoard(b: BoardSummary) {
     this.router.navigate(['/boards', b.id]);
   }
 
@@ -56,23 +51,27 @@ export class BoardList implements OnInit {
     this.newBoardName = '';
   }
 
-  createBoard() {
+  async createBoard() {
     const name = this.newBoardName.trim();
     if (!name) return;
-    const created = this.board.createBoard(this.userEmail, name);
-    this.newBoardName = '';
-    this.showCreateInput = false;
-    this.messageService.add({
-      severity: 'success',
-      summary: 'Board created',
-      detail: `"${name}" is ready`,
-      life: 2000,
-    });
 
-    this.router.navigate(['/boards', created.id]);
+    try {
+      const created = await this.board.createBoard(name);
+      this.newBoardName = '';
+      this.showCreateInput = false;
+      this.messageService.add({
+        severity: 'success',
+        summary: 'Board created',
+        detail: `"${name}" is ready`,
+        life: 2000,
+      });
+      this.router.navigate(['/boards', created.id]);
+    } catch {
+      this.messageService.add({ severity: 'error', summary: 'Failed to create board', life: 2500 });
+    }
   }
 
-  deleteBoard(b: Board, event: Event) {
+  deleteBoard(b: BoardSummary, event: Event) {
     event.stopPropagation();
 
     this.confirmationService.confirm({
@@ -83,33 +82,41 @@ export class BoardList implements OnInit {
       rejectLabel: 'Cancel',
       acceptButtonStyleClass: 'p-button-danger p-button-sm',
       rejectButtonStyleClass: 'p-button-text p-button-sm',
-      accept: () => {
-        this.board.deleteBoard(this.userEmail, b.id);
-        this.refresh();
-        this.messageService.add({
-          severity: 'warn',
-          summary: 'Board deleted',
-          detail: `"${b.name}" was removed`,
-          life: 2000,
-        });
+      accept: async () => {
+        try {
+          await this.board.deleteBoard(b.id);
+          await this.refresh();
+          this.messageService.add({
+            severity: 'warn',
+            summary: 'Board deleted',
+            detail: `"${b.name}" was removed`,
+            life: 2000,
+          });
+        } catch {
+          this.messageService.add({ severity: 'error', summary: 'Failed to delete board', life: 2500 });
+        }
       },
     });
   }
 
-  startRename(b: Board, event: Event) {
+  startRename(b: BoardSummary, event: Event) {
     event.stopPropagation();
     this.editingBoardId = b.id;
     this.editingBoardName = b.name;
   }
 
-  confirmRename(b: Board, event: Event) {
+  async confirmRename(b: BoardSummary, event: Event) {
     event.stopPropagation();
     const name = this.editingBoardName.trim();
-    if (name) {
-      this.board.renameBoard(this.userEmail, b.id, name);
-      b.name = name; // reflect immediately without a full reload
-    }
     this.editingBoardId = null;
+    if (!name || name === b.name) return;
+
+    try {
+      await this.board.renameBoard(b.id, name);
+      b.name = name; // reflect immediately without a full reload
+    } catch {
+      this.messageService.add({ severity: 'error', summary: 'Failed to rename board', life: 2500 });
+    }
   }
 
   cancelRename(event: Event) {
@@ -117,7 +124,7 @@ export class BoardList implements OnInit {
     this.editingBoardId = null;
   }
 
-  cardCount(b: Board): number {
-    return b.columns.reduce((sum, c) => sum + c.cards.length, 0);
+  cardCount(b: BoardSummary): number {
+    return b.cardCount;
   }
 }

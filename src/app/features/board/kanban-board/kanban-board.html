@@ -162,7 +162,7 @@
     <div class="cards">
       @for (card of getFilteredCards(column); track card.id) {
 
-      <div class="card" [class.card-done]="column.id === 'done'"
+      <div class="card" [class.card-done]="column.isFixed"
         [class.card-drop-target]="dragOverCardId === card.id"
         pDraggable="cards" pDroppable="cards"
         (onDragStart)="dragStart(card, column)" (onDragEnd)="dragEnd()"
@@ -175,7 +175,7 @@
           aria-label="Delete card">&times;</button>
 
         <div class="card-title-row">
-          @if (column.id === 'done') {
+          @if (column.isFixed) {
           <i class="pi pi-check-circle card-done-icon"></i>
           }
           <span class="card-title">{{ card.title }}</span>

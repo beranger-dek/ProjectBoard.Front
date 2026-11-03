@@ -1,5 +1,6 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
 
 import { routes } from './app.routes';
 import { provideOptimus } from '@openng/optimus-ui/config';
@@ -12,5 +13,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideOptimus({ theme: { preset: Lara } }),
     MessageService,
+    provideHttpClient(),
+    provideZoneChangeDetection({ eventCoalescing: true }),
   ],
 };

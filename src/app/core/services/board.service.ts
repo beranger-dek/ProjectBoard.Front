@@ -1,149 +1,148 @@
 import { Injectable } from '@angular/core';
-import { ActivityEntry, Board, Column } from '../models/board.model';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../../../environements/environement';
+import { Board, BoardSummary } from '../models/board.model';
+import { AuthService } from './auth.service';
 
 @Injectable({ providedIn: 'root' })
 export class BoardService {
-  private readonly PREFIX = 'mock_boards';
-  private readonly LEGACY_KEY_PREFIX = 'mock_board';
-  private readonly MAX_ACTIVITY_ENTRIES = 50;
+  constructor(private http: HttpClient, private auth: AuthService) { }
 
-  private key(userEmail: string): string {
-    return `${this.PREFIX}:${userEmail}`;
+  private authHeaders() {
+    return { Authorization: `Bearer ${this.auth.getToken()}` };
   }
 
-  loadAll(userEmail: string): Board[] {
-    const raw = localStorage.getItem(this.key(userEmail));
+  async loadAll(): Promise<BoardSummary[]> {
+    const raw = await firstValueFrom(
+      this.http.get<any[]>(`${environment.apiUrl}/boards`, { headers: this.authHeaders() })
+    );
+    return raw.map((b) => ({
+      id: b.id,
+      name: b.name,
+      columnCount: b.columnCount,
+      cardCount: b.cardCount,
+      createdAt: new Date(b.createdAt).getTime(),
+    }));
+  }
 
-    if (!raw) {
-      return this.migrateLegacyBoard(userEmail);
-    }
-
+  async getBoard(boardId: string): Promise<Board | null> {
     try {
-      const parsed: Board[] = JSON.parse(raw);
-      this.reviveDates(parsed);
-      this.backfillDefaults(parsed);
-      return parsed;
-    } catch {
-      return [];
-    }
-  }
+      const raw = await firstValueFrom(
+        this.http.get<any>(`${environment.apiUrl}/boards/${boardId}`, { headers: this.authHeaders() })
+      );
 
-  private reviveDates(boards: Board[]) {
-    for (const board of boards) {
-      for (const column of board.columns) {
-        for (const card of column.cards) {
-          card.dueDate = card.dueDate ? new Date(card.dueDate as unknown as string) : null;
-        }
-      }
-    }
-  }
-
-  // Boards saved before comments/activity existed won't have those fields — fill them in so the UI doesn't break
-  private backfillDefaults(boards: Board[]) {
-    for (const board of boards) {
-      if (!board.activity) board.activity = [];
-      for (const column of board.columns) {
-        for (const card of column.cards) {
-          if (!card.comments) card.comments = [];
-        }
-      }
-    }
-  }
-
-  private migrateLegacyBoard(userEmail: string): Board[] {
-    const legacyRaw = localStorage.getItem(`${this.LEGACY_KEY_PREFIX}:${userEmail}`);
-    if (!legacyRaw) return [];
-
-    try {
-      const legacyColumns: Column[] = JSON.parse(legacyRaw);
-      const migrated: Board = {
-        id: `board-${Date.now()}`,
-        name: 'My Board',
-        columns: legacyColumns,
-        activity: [],
+      return {
+        id: raw.id,
+        name: raw.name,
         createdAt: Date.now(),
+        columns: raw.columns.map((c: any) => ({
+          id: c.id,
+          title: c.title,
+          isFixed: c.isFixed,
+          newCardTitle: '',
+          showInput: false,
+          cards: c.cards.map((card: any) => ({
+            id: card.id,
+            title: card.title,
+            description: card.description,
+            dueDate: card.dueDate ? new Date(card.dueDate) : null,
+            priority: card.priority.toLowerCase(),
+            colorId: card.colorId,
+            assigneeIds: card.assigneeIds,
+            comments: [], // comments aren't returned by the backend yet, see note below
+          })),
+        })),
+        activity: raw.activity.map((a: any) => ({
+          id: a.id,
+          message: a.message,
+          authorName: a.authorName,
+          createdAt: new Date(a.createdAt).getTime(),
+        })),
       };
-      this.reviveDates([migrated]);
-      this.backfillDefaults([migrated]);
-      this.saveAll([migrated], userEmail);
-      localStorage.removeItem(`${this.LEGACY_KEY_PREFIX}:${userEmail}`);
-      return [migrated];
     } catch {
-      return [];
+      return null;
     }
   }
-
-  saveAll(boards: Board[], userEmail: string) {
-    localStorage.setItem(this.key(userEmail), JSON.stringify(boards));
+  async createBoard(name: string): Promise<{ id: string }> {
+    return firstValueFrom(
+      this.http.post<{ id: string }>(`${environment.apiUrl}/boards`, { name }, { headers: this.authHeaders() })
+    );
   }
 
-  getBoard(userEmail: string, boardId: string): Board | null {
-    return this.loadAll(userEmail).find((b) => b.id === boardId) ?? null;
+  async deleteBoard(boardId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.delete(`${environment.apiUrl}/boards/${boardId}`, { headers: this.authHeaders() })
+    );
   }
 
-  createBoard(userEmail: string, name: string): Board {
-    const boards = this.loadAll(userEmail);
-    const board: Board = {
-      id: `board-${Date.now()}`,
-      name,
-      columns: this.defaultColumns(),
-      activity: [],
-      createdAt: Date.now(),
-    };
-    boards.push(board);
-    this.saveAll(boards, userEmail);
-    return board;
+  async renameBoard(boardId: string, name: string): Promise<void> {
+    await firstValueFrom(
+      this.http.put(`${environment.apiUrl}/boards/${boardId}`, { name }, { headers: this.authHeaders() })
+    );
+  }
+  
+  async addColumn(boardId: string, title: string): Promise<string> {
+    const res = await firstValueFrom(
+      this.http.post<{ id: string }>(`${environment.apiUrl}/boards/${boardId}/columns`, { title }, { headers: this.authHeaders() })
+    );
+    return res.id;
   }
 
-  renameBoard(userEmail: string, boardId: string, name: string) {
-    const boards = this.loadAll(userEmail);
-    const board = boards.find((b) => b.id === boardId);
-    if (board) {
-      board.name = name;
-      this.saveAll(boards, userEmail);
+  async renameColumn(boardId: string, columnId: string, title: string): Promise<void> {
+    await firstValueFrom(
+      this.http.put(`${environment.apiUrl}/boards/${boardId}/columns/${columnId}`, { title }, { headers: this.authHeaders() })
+    );
+  }
+
+  async deleteColumn(boardId: string, columnId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.delete(`${environment.apiUrl}/boards/${boardId}/columns/${columnId}`, { headers: this.authHeaders() })
+    );
+  }
+
+  async addCard(boardId: string, columnId: string, title: string): Promise<string> {
+    const res = await firstValueFrom(
+      this.http.post<{ id: string }>(`${environment.apiUrl}/boards/${boardId}/columns/${columnId}/cards`, { title }, { headers: this.authHeaders() })
+    );
+    return res.id;
+  }
+
+  async deleteCard(boardId: string, columnId: string, cardId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.delete(`${environment.apiUrl}/boards/${boardId}/columns/${columnId}/cards/${cardId}`, { headers: this.authHeaders() })
+    );
+  }
+
+  async moveCard(boardId: string, cardId: string, sourceColumnId: string, targetColumnId: string, targetIndex: number): Promise<void> {
+    await firstValueFrom(
+      this.http.post(`${environment.apiUrl}/boards/${boardId}/cards/${cardId}/move`,
+        { sourceColumnId, targetColumnId, targetIndex },
+        { headers: this.authHeaders() })
+    );
+  }
+
+  async updateCard(boardId: string, columnId: string, cardId: string, updates: {
+    title?: string; description?: string; dueDate?: Date | null; priority?: string; colorId?: string;
+  }): Promise<void> {
+    const body: any = { ...updates };
+    if ('dueDate' in updates) {
+      body.dueDateProvided = true;
     }
+    await firstValueFrom(
+      this.http.patch(`${environment.apiUrl}/boards/${boardId}/columns/${columnId}/cards/${cardId}`, body, { headers: this.authHeaders() })
+    );
   }
 
-  deleteBoard(userEmail: string, boardId: string) {
-    const boards = this.loadAll(userEmail).filter((b) => b.id !== boardId);
-    this.saveAll(boards, userEmail);
+  async assignUser(boardId: string, columnId: string, cardId: string, userId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post(`${environment.apiUrl}/boards/${boardId}/columns/${columnId}/cards/${cardId}/assignees`, { userId }, { headers: this.authHeaders() })
+    );
   }
 
-  updateBoardColumns(userEmail: string, boardId: string, columns: Column[]) {
-    const boards = this.loadAll(userEmail);
-    const board = boards.find((b) => b.id === boardId);
-    if (board) {
-      board.columns = columns;
-      this.saveAll(boards, userEmail);
-    }
-  }
-
-  logActivity(userEmail: string, boardId: string, message: string, authorName: string): ActivityEntry | null {
-    const boards = this.loadAll(userEmail);
-    const board = boards.find((b) => b.id === boardId);
-    if (!board) return null;
-
-    const entry: ActivityEntry = {
-      id: Date.now() + Math.floor(Math.random() * 1000),
-      message,
-      authorName,
-      createdAt: Date.now(),
-    };
-
-    board.activity.unshift(entry);
-    if (board.activity.length > this.MAX_ACTIVITY_ENTRIES) {
-      board.activity = board.activity.slice(0, this.MAX_ACTIVITY_ENTRIES);
-    }
-
-    this.saveAll(boards, userEmail);
-    return entry;
-  }
-
-  private defaultColumns(): Column[] {
-    return [
-      { id: 'todo', title: 'To Do', cards: [], newCardTitle: '', showInput: false },
-      { id: 'inprogress', title: 'In Progress', cards: [], newCardTitle: '', showInput: false },
-      { id: 'done', title: 'Done', cards: [], newCardTitle: '', showInput: false },
-    ];
+  async unassignUser(boardId: string, columnId: string, cardId: string, userId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.delete(`${environment.apiUrl}/boards/${boardId}/columns/${columnId}/cards/${cardId}/assignees/${userId}`, { headers: this.authHeaders() })
+    );
   }
 }
