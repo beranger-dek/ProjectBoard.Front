@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -15,7 +15,6 @@ function passwordsMatch(control: AbstractControl): ValidationErrors | null {
 }
 
 @Component({
-  standalone: true,
   imports: [
     CommonModule, ReactiveFormsModule, RouterLink,
     ButtonModule, InputTextModule, PasswordModule, MessageModule,
@@ -30,7 +29,12 @@ export class RegisterComponent {
 
   form!: FormGroup;
 
-  constructor(private fb: FormBuilder, private auth: AuthService, private router: Router) {
+  constructor(
+    private fb: FormBuilder,
+    private auth: AuthService,
+    private router: Router,
+    private cdr: ChangeDetectorRef
+  ) {
     this.form = this.fb.group(
       {
         name: ['', [Validators.required]],
@@ -45,19 +49,23 @@ export class RegisterComponent {
   async submit() {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.cdr.markForCheck();
       return;
     }
     this.loading = true;
     this.errorMessage = '';
+    this.cdr.markForCheck();
+
     const { name, email, password } = this.form.value;
     try {
       await this.auth.register(name!, email!, password!);
-      await this.auth.login(email!, password!);
       this.router.navigate(['/boards']);
     } catch (err: any) {
-      this.errorMessage = err.message;
+      this.errorMessage = err.message ?? 'Registration failed';
+      this.cdr.markForCheck();
     } finally {
       this.loading = false;
+      this.cdr.markForCheck();
     }
   }
 }

@@ -1,4 +1,4 @@
-import { Component, OnInit, HostListener, ElementRef } from '@angular/core';
+import { Component, OnInit, HostListener, ElementRef, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -33,7 +33,7 @@ type EditableField = 'title' | 'description' | 'dueDate' | 'priority' | null;
   styleUrl: './kanban-board.css',
 })
 export class KanbanBoard implements OnInit {
-  readonly MAX_COLUMNS = 4; // applies to non-fixed columns only; Done is fixed and separate
+  readonly MAX_COLUMNS = 4;
 
   boardId = '';
   boardName = '';
@@ -89,7 +89,8 @@ export class KanbanBoard implements OnInit {
     private messageService: MessageService,
     private route: ActivatedRoute,
     private router: Router,
-    private elementRef: ElementRef
+    private elementRef: ElementRef,
+    private cdr: ChangeDetectorRef
   ) {}
 
   private get userName(): string {
@@ -114,10 +115,6 @@ export class KanbanBoard implements OnInit {
     }));
   }
 
-  // Pushes a local-only activity entry for immediate UI feedback.
-  // NOTE: this is not yet fetched from or persisted via a dedicated backend
-  // endpoint — board-mutating commands already log activity server-side as a
-  // side effect, but the client doesn't re-fetch it after each action yet.
   private logActivityLocally(message: string) {
     const entry: ActivityEntry = {
       id: crypto.randomUUID(),
@@ -126,10 +123,12 @@ export class KanbanBoard implements OnInit {
       createdAt: Date.now(),
     };
     this.activityLog.unshift(entry);
+    this.cdr.markForCheck();
   }
 
   toggleActivityPanel() {
     this.showActivityPanel = !this.showActivityPanel;
+    this.cdr.markForCheck();
   }
 
   @HostListener('document:click', ['$event'])
@@ -141,10 +140,10 @@ export class KanbanBoard implements OnInit {
 
     if (!clickedInsideWrapper) {
       this.openAssigneePickerCardId = null;
+      this.cdr.markForCheck();
     }
   }
 
-  // Columns other than the fixed Done column — these are the ones the 4-column cap and management apply to
   get regularColumns(): Column[] {
     return this.columns.filter((c) => !c.isFixed);
   }
@@ -176,6 +175,7 @@ export class KanbanBoard implements OnInit {
 
   async ngOnInit() {
     this.team = await this.buildTeam();
+    this.cdr.markForCheck();
 
     this.boardId = this.route.snapshot.paramMap.get('boardId') ?? '';
     const data = await this.board.getBoard(this.boardId);
@@ -194,6 +194,8 @@ export class KanbanBoard implements OnInit {
         if (!card.comments) card.comments = [];
       }
     }
+
+    this.cdr.markForCheck();
   }
 
   dragStart(card: Card, column: Column) {
@@ -206,25 +208,30 @@ export class KanbanBoard implements OnInit {
     this.draggedFromColumn = null;
     this.dragOverColumnId = null;
     this.dragOverCardId = null;
+    this.cdr.markForCheck();
   }
 
   dragEnter(column: Column) {
     this.dragOverColumnId = column.id;
+    this.cdr.markForCheck();
   }
 
   dragLeave() {
     this.dragOverColumnId = null;
+    this.cdr.markForCheck();
   }
 
   cardDragEnter(card: Card, event: Event) {
     event.stopPropagation();
     if (!this.draggedCard || this.draggedCard.id === card.id) return;
     this.dragOverCardId = card.id;
+    this.cdr.markForCheck();
   }
 
   cardDragLeave(event: Event) {
     event.stopPropagation();
     this.dragOverCardId = null;
+    this.cdr.markForCheck();
   }
 
   async drop(targetColumn: Column) {
@@ -238,6 +245,7 @@ export class KanbanBoard implements OnInit {
         await this.board.moveCard(this.boardId, card.id, sourceColumn.id, targetColumn.id, targetIndex);
         sourceColumn.cards = sourceColumn.cards.filter((c) => c.id !== card.id);
         targetColumn.cards.push(card);
+        this.cdr.markForCheck();
 
         this.messageService.add({
           severity: targetColumn.isFixed ? 'success' : 'info',
@@ -247,9 +255,11 @@ export class KanbanBoard implements OnInit {
         });
       } catch {
         this.messageService.add({ severity: 'error', summary: 'Failed to move card', life: 2500 });
+        this.cdr.markForCheck();
       }
     }
     this.dragOverColumnId = null;
+    this.cdr.markForCheck();
   }
 
   async dropOnCard(targetCard: Card, targetColumn: Column, event: Event) {
@@ -272,11 +282,13 @@ export class KanbanBoard implements OnInit {
     }
 
     this.dragOverColumnId = null;
+    this.cdr.markForCheck();
   }
 
   toggleAddCard(column: Column) {
     column.showInput = !column.showInput;
     column.newCardTitle = '';
+    this.cdr.markForCheck();
   }
 
   async addCard(column: Column) {
@@ -291,9 +303,11 @@ export class KanbanBoard implements OnInit {
       });
       column.newCardTitle = '';
       column.showInput = false;
+      this.cdr.markForCheck();
       this.messageService.add({ severity: 'success', summary: 'Card added', detail: `"${title}" added to ${column.title}`, life: 2000 });
     } catch {
       this.messageService.add({ severity: 'error', summary: 'Failed to add card', life: 2500 });
+      this.cdr.markForCheck();
     }
   }
 
@@ -312,8 +326,10 @@ export class KanbanBoard implements OnInit {
         try {
           await this.board.deleteCard(this.boardId, column.id, card.id);
           column.cards = column.cards.filter((c) => c.id !== card.id);
+          this.cdr.markForCheck();
         } catch {
           this.messageService.add({ severity: 'error', summary: 'Failed to delete card', life: 2500 });
+          this.cdr.markForCheck();
         }
       },
     });
@@ -322,18 +338,23 @@ export class KanbanBoard implements OnInit {
   startEditBoardName() {
     this.boardNameDraft = this.boardName;
     this.editingBoardName = true;
+    this.cdr.markForCheck();
   }
 
   async confirmEditBoardName() {
     const name = this.boardNameDraft.trim();
     this.editingBoardName = false;
+    this.cdr.markForCheck();
+
     if (!name || name === this.boardName) return;
 
     try {
       await this.board.renameBoard(this.boardId, name);
       this.boardName = name;
+      this.cdr.markForCheck();
     } catch {
       this.messageService.add({ severity: 'error', summary: 'Failed to rename board', life: 2500 });
+      this.cdr.markForCheck();
     }
   }
 
@@ -366,6 +387,7 @@ export class KanbanBoard implements OnInit {
         await this.board.assignUser(this.boardId, column.id, card.id, memberId);
         card.assigneeIds = [...card.assigneeIds, memberId];
       }
+      this.cdr.markForCheck();
 
       if (member) {
         this.messageService.add({
@@ -377,6 +399,7 @@ export class KanbanBoard implements OnInit {
       }
     } catch {
       this.messageService.add({ severity: 'error', summary: 'Failed to update assignment', life: 2500 });
+      this.cdr.markForCheck();
     }
   }
 
@@ -385,6 +408,7 @@ export class KanbanBoard implements OnInit {
 
     if (this.openAssigneePickerCardId === card.id) {
       this.openAssigneePickerCardId = null;
+      this.cdr.markForCheck();
       return;
     }
 
@@ -397,6 +421,7 @@ export class KanbanBoard implements OnInit {
     };
 
     this.openAssigneePickerCardId = card.id;
+    this.cdr.markForCheck();
   }
 
   getColorPreset(card: Card): CardColorPreset {
@@ -405,6 +430,8 @@ export class KanbanBoard implements OnInit {
 
   async setCardColor(card: Card, colorId: string) {
     card.colorId = colorId;
+    this.cdr.markForCheck();
+
     const column = this.columns.find((c) => c.cards.some((cd) => cd.id === card.id));
     if (!column) return;
 
@@ -412,6 +439,7 @@ export class KanbanBoard implements OnInit {
       await this.board.updateCard(this.boardId, column.id, card.id, { colorId });
     } catch {
       this.messageService.add({ severity: 'error', summary: 'Failed to save color', life: 2500 });
+      this.cdr.markForCheck();
     }
   }
 
@@ -419,22 +447,26 @@ export class KanbanBoard implements OnInit {
     this.editingCard = card;
     this.editingField = null;
     this.detailDrawerVisible = true;
+    this.cdr.markForCheck();
   }
 
   closeDetail() {
     this.detailDrawerVisible = false;
     this.editingCard = null;
     this.editingField = null;
+    this.cdr.markForCheck();
   }
 
   startEdit(field: EditableField) {
     this.editingField = field;
+    this.cdr.markForCheck();
   }
 
   async stopEdit() {
     const field = this.editingField;
     const card = this.editingCard;
     this.editingField = null;
+    this.cdr.markForCheck();
 
     if (!field || !card) return;
 
@@ -446,8 +478,10 @@ export class KanbanBoard implements OnInit {
       if (field === 'description') await this.board.updateCard(this.boardId, column.id, card.id, { description: card.description });
       if (field === 'dueDate') await this.board.updateCard(this.boardId, column.id, card.id, { dueDate: card.dueDate });
       if (field === 'priority') await this.board.updateCard(this.boardId, column.id, card.id, { priority: card.priority });
+      this.cdr.markForCheck();
     } catch {
       this.messageService.add({ severity: 'error', summary: 'Failed to save change', life: 2500 });
+      this.cdr.markForCheck();
     }
   }
 
@@ -465,18 +499,21 @@ export class KanbanBoard implements OnInit {
   startEditColumnTitle(column: Column) {
     if (column.isFixed) return;
     this.editingColumnId = column.id;
+    this.cdr.markForCheck();
   }
 
   async stopEditColumnTitle() {
     if (!this.editingColumnId) return;
     const column = this.columns.find((c) => c.id === this.editingColumnId);
     this.editingColumnId = null;
+    this.cdr.markForCheck();
     if (!column) return;
 
     try {
       await this.board.renameColumn(this.boardId, column.id, column.title);
     } catch {
       this.messageService.add({ severity: 'error', summary: 'Failed to rename column', life: 2500 });
+      this.cdr.markForCheck();
     }
   }
 
@@ -492,6 +529,7 @@ export class KanbanBoard implements OnInit {
     }
     this.showAddColumnInput = !this.showAddColumnInput;
     this.newColumnTitle = '';
+    this.cdr.markForCheck();
   }
 
   async addColumn() {
@@ -512,9 +550,11 @@ export class KanbanBoard implements OnInit {
 
       this.newColumnTitle = '';
       this.showAddColumnInput = false;
+      this.cdr.markForCheck();
       this.messageService.add({ severity: 'success', summary: 'Column added', detail: `"${title}" column created`, life: 2000 });
     } catch {
       this.messageService.add({ severity: 'error', summary: 'Failed to add column', life: 2500 });
+      this.cdr.markForCheck();
     }
   }
 
@@ -525,9 +565,11 @@ export class KanbanBoard implements OnInit {
       try {
         await this.board.deleteColumn(this.boardId, column.id);
         this.columns = this.columns.filter((c) => c.id !== column.id);
+        this.cdr.markForCheck();
         this.messageService.add({ severity: 'warn', summary: 'Column deleted', detail: `"${column.title}" was removed`, life: 2000 });
       } catch {
         this.messageService.add({ severity: 'error', summary: 'Failed to delete column', life: 2500 });
+        this.cdr.markForCheck();
       }
     };
 
@@ -574,11 +616,11 @@ export class KanbanBoard implements OnInit {
     this.searchText = '';
     this.filterAssigneeIds = [];
     this.filterPriority = 'all';
+    this.cdr.markForCheck();
   }
 
   // --- Comments ---
-  // NOTE: not yet wired to the backend (no AddComment/DeleteComment endpoints exist yet).
-  // These are local-only for now and will be lost on refresh — flagged as known, pending the next backend round.
+  // NOTE: still local-only, no backend endpoint yet — flagged previously, unchanged here.
 
   addComment(card: Card) {
     const text = this.newCommentText.trim();
@@ -592,10 +634,12 @@ export class KanbanBoard implements OnInit {
     });
 
     this.newCommentText = '';
+    this.cdr.markForCheck();
     this.logActivityLocally(`commented on "${card.title}"`);
   }
 
   deleteComment(card: Card, comment: Comment) {
     card.comments = card.comments.filter((c) => c.id !== comment.id);
+    this.cdr.markForCheck();
   }
 }

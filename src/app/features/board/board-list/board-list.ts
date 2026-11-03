@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -31,7 +31,8 @@ export class BoardList implements OnInit {
     private auth: AuthService,
     private router: Router,
     private confirmationService: ConfirmationService,
-    private messageService: MessageService
+    private messageService: MessageService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit() {
@@ -40,6 +41,7 @@ export class BoardList implements OnInit {
 
   private async refresh() {
     this.boards = await this.board.loadAll();
+    this.cdr.markForCheck();
   }
 
   openBoard(b: BoardSummary) {
@@ -49,6 +51,7 @@ export class BoardList implements OnInit {
   toggleCreate() {
     this.showCreateInput = !this.showCreateInput;
     this.newBoardName = '';
+    this.cdr.markForCheck();
   }
 
   async createBoard() {
@@ -59,6 +62,7 @@ export class BoardList implements OnInit {
       const created = await this.board.createBoard(name);
       this.newBoardName = '';
       this.showCreateInput = false;
+      this.cdr.markForCheck();
       this.messageService.add({
         severity: 'success',
         summary: 'Board created',
@@ -68,6 +72,7 @@ export class BoardList implements OnInit {
       this.router.navigate(['/boards', created.id]);
     } catch {
       this.messageService.add({ severity: 'error', summary: 'Failed to create board', life: 2500 });
+      this.cdr.markForCheck();
     }
   }
 
@@ -85,7 +90,7 @@ export class BoardList implements OnInit {
       accept: async () => {
         try {
           await this.board.deleteBoard(b.id);
-          await this.refresh();
+          await this.refresh(); // refresh() already calls markForCheck() internally
           this.messageService.add({
             severity: 'warn',
             summary: 'Board deleted',
@@ -94,6 +99,7 @@ export class BoardList implements OnInit {
           });
         } catch {
           this.messageService.add({ severity: 'error', summary: 'Failed to delete board', life: 2500 });
+          this.cdr.markForCheck();
         }
       },
     });
@@ -103,25 +109,31 @@ export class BoardList implements OnInit {
     event.stopPropagation();
     this.editingBoardId = b.id;
     this.editingBoardName = b.name;
+    this.cdr.markForCheck();
   }
 
   async confirmRename(b: BoardSummary, event: Event) {
     event.stopPropagation();
     const name = this.editingBoardName.trim();
     this.editingBoardId = null;
+    this.cdr.markForCheck();
+
     if (!name || name === b.name) return;
 
     try {
       await this.board.renameBoard(b.id, name);
-      b.name = name; // reflect immediately without a full reload
+      b.name = name;
+      this.cdr.markForCheck();
     } catch {
       this.messageService.add({ severity: 'error', summary: 'Failed to rename board', life: 2500 });
+      this.cdr.markForCheck();
     }
   }
 
   cancelRename(event: Event) {
     event.stopPropagation();
     this.editingBoardId = null;
+    this.cdr.markForCheck();
   }
 
   cardCount(b: BoardSummary): number {
