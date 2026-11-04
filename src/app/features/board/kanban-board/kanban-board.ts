@@ -13,7 +13,7 @@ import { MultiSelectModule } from '@openng/optimus-ui/multiselect';
 import { ConfirmPopupModule } from '@openng/optimus-ui/confirmpopup';
 import { ConfirmationService, MessageService } from '@openng/optimus-ui/api';
 import { TeamMember } from '../../../core/models/team-member.model';
-import { CardColorPreset, CARD_COLOR_PRESETS } from '../../../core/data/card-colors.data';
+import { CARD_COLOR_PRESETS } from '../../../core/data/card-colors.data';
 import { Card, Column, Priority, Comment, ActivityEntry } from '../../../core/models/board.model';
 import { BoardService } from '../../../core/services/board.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -174,6 +174,21 @@ export class KanbanBoard implements OnInit {
     }
   }
 
+  @HostListener('document:click', ['$event'])
+  onDocumentClickForDetailDrawer(event: MouseEvent) {
+    if (!this.detailDrawerVisible) return;
+
+    const target = event.target as HTMLElement;
+    const clickedInsideDrawer = target.closest(
+      '.detail-drawer, .p-drawer, .p-overlay, .p-select-overlay, .p-select-list, .p-datepicker, .p-datepicker-panel, .p-confirmpopup'
+    );
+    const clickedOnCard = target.closest('.card');
+
+    if (!clickedInsideDrawer && !clickedOnCard) {
+      this.closeDetail();
+    }
+  }
+
   get regularColumns(): Column[] {
     return this.columns.filter((c) => !c.isFixed);
   }
@@ -204,14 +219,22 @@ export class KanbanBoard implements OnInit {
   }
 
   async ngOnInit() {
-    this.boardId = this.route.snapshot.paramMap.get('boardId') ?? '';
+    this.route.paramMap.subscribe(async (params) => {
+      const newBoardId = params.get('boardId') ?? '';
+      if (!newBoardId) {
+        this.router.navigate(['/boards']);
+        return;
+      }
 
-    const [team, data] = await Promise.all([
-      this.buildTeam(),
-      this.board.getBoard(this.boardId),
-    ]);
+      this.boardId = newBoardId;
+      await this.loadBoard();
+    });
+  }
 
-    this.team = team;
+  private async loadBoard() {
+    this.team = await this.buildTeam();
+
+    const data = await this.board.getBoard(this.boardId);
 
     if (!data) {
       this.router.navigate(['/boards']);
@@ -227,6 +250,15 @@ export class KanbanBoard implements OnInit {
         if (!card.comments) card.comments = [];
       }
     }
+
+    // reset any per-board UI state so it doesn't leak from the previously viewed board
+    this.searchText = '';
+    this.filterAssigneeIds = [];
+    this.filterPriority = 'all';
+    this.detailDrawerVisible = false;
+    this.editingCard = null;
+    this.showActivityPanel = false;
+    this.openAssigneePickerCardId = null;
 
     this.cdr.markForCheck();
   }
@@ -328,15 +360,20 @@ export class KanbanBoard implements OnInit {
     const title = column.newCardTitle.trim();
     if (!title) return;
 
+    const colorId = this.pickRandomColorId();
+
     try {
       const id = await this.board.addCard(this.boardId, column.id, title);
       column.cards.push({
         id, title, description: '', dueDate: null, priority: 'medium',
-        assigneeIds: [], colorId: 'none', comments: [],
+        assigneeIds: [], colorId, comments: [],
       });
       column.newCardTitle = '';
       column.showInput = false;
       this.cdr.markForCheck();
+
+      await this.board.updateCard(this.boardId, column.id, id, { colorId }); // persist the random color
+
       this.messageService.add({ severity: 'success', summary: 'Card added', detail: `"${title}" added to ${column.title}`, life: 2000 });
     } catch {
       this.messageService.add({ severity: 'error', summary: 'Failed to add card', life: 2500 });
@@ -366,6 +403,40 @@ export class KanbanBoard implements OnInit {
         }
       },
     });
+  }
+
+  clearBoard(event: Event) {
+    const totalCards = this.totalTaskCount;
+    if (totalCards === 0) return;
+
+    this.confirmationService.confirm({
+      target: event.target as EventTarget,
+      message: `Delete all ${totalCards} card(s) on this board? This can't be undone.`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Clear board',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-danger p-button-sm',
+      rejectButtonStyleClass: 'p-button-text p-button-sm',
+      accept: async () => {
+        try {
+          for (const column of this.columns) {
+            for (const card of [...column.cards]) {
+              await this.board.deleteCard(this.boardId, column.id, card.id);
+            }
+            column.cards = [];
+          }
+          this.cdr.markForCheck();
+          this.messageService.add({ severity: 'warn', summary: 'Board cleared', detail: 'All cards were removed', life: 2500 });
+        } catch {
+          this.messageService.add({ severity: 'error', summary: 'Failed to clear board', life: 2500 });
+          this.cdr.markForCheck();
+        }
+      },
+    });
+  }
+
+  get isBoardEmpty(): boolean {
+    return this.regularColumns.length === 0;
   }
 
   startEditBoardName() {
@@ -464,6 +535,11 @@ export class KanbanBoard implements OnInit {
   getCardBackground(card: Card): string {
     const preset = this.colorPresets.find((c) => c.id === card.colorId) ?? this.colorPresets[0];
     return this.theme.isDark() ? preset.backgroundDark : preset.background;
+  }
+
+  private pickRandomColorId(): string {
+    const randomIndex = Math.floor(Math.random() * this.colorPresets.length);
+    return this.colorPresets[randomIndex].id;
   }
 
   getCardTextColor(card: Card): string {

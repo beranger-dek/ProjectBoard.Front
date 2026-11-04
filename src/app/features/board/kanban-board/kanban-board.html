@@ -27,11 +27,20 @@
     <i class="pi pi-user-plus"></i> Invite
   </button>
   }
-
+  <button class="clear-board-btn" type="button" (click)="clearBoard($event)" [disabled]="totalTaskCount === 0">
+    <i class="pi pi-trash"></i> Clear board
+  </button>
   <button class="activity-toggle-btn" type="button" (click)="toggleActivityPanel()">
     <i class="pi pi-history"></i> Activity
   </button>
 </div>
+@if (isBoardEmpty) {
+  <div class="empty-board-state">
+    <i class="pi pi-inbox empty-board-icon"></i>
+    <h2>This board is empty</h2>
+    <p>Add your first card to get started — try "To Do" for anything you haven't picked up yet.</p>
+  </div>
+}
 
 @if (showActivityPanel) {
 <div class="activity-panel">
@@ -54,33 +63,36 @@
   Board limit reached — max {{ MAX_COLUMNS }} columns (not counting Done)
 </div>
 }
-<div class="progress-section">
-  <div class="progress-labels">
-    <span class="progress-label">Progress</span>
-    <span class="progress-count">{{ doneTaskCount }} / {{ totalTaskCount }} tasks done</span>
+@if (!isBoardEmpty) {
+  <div class="progress-section">
+    <div class="progress-labels">
+      <span class="progress-label">Progress</span>
+      <span class="progress-count">{{ doneTaskCount }} / {{ totalTaskCount }} tasks done</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" [style.width.%]="progressPercent"></div>
+    </div>
   </div>
-  <div class="progress-track">
-    <div class="progress-fill" [style.width.%]="progressPercent"></div>
-  </div>
-</div>
+}
 
 <p-confirmpopup></p-confirmpopup>
+@if (!isBoardEmpty) {
+  <div class="filter-bar">
+    <input pInputText type="text" class="filter-search" placeholder="Search cards..." [(ngModel)]="searchText" />
 
-<div class="filter-bar">
-  <input pInputText type="text" class="filter-search" placeholder="Search cards..." [(ngModel)]="searchText" />
+    <p-multiselect [options]="team" optionLabel="name" optionValue="id" [(ngModel)]="filterAssigneeIds"
+      placeholder="Filter by assignee" class="filter-assignee"></p-multiselect>
 
-  <p-multiselect [options]="team" optionLabel="name" optionValue="id" [(ngModel)]="filterAssigneeIds"
-    placeholder="Filter by assignee" class="filter-assignee"></p-multiselect>
+    <p-select [options]="priorityFilterOptions" optionLabel="label" optionValue="value" [(ngModel)]="filterPriority"
+      class="filter-priority"></p-select>
 
-  <p-select [options]="priorityFilterOptions" optionLabel="label" optionValue="value" [(ngModel)]="filterPriority"
-    class="filter-priority"></p-select>
+    @if (hasActiveFilters) {
+    <button class="clear-filters-btn" type="button" (click)="clearFilters()">Clear filters</button>
+    }
+  </div>
+}
 
-  @if (hasActiveFilters) {
-  <button class="clear-filters-btn" type="button" (click)="clearFilters()">Clear filters</button>
-  }
-</div>
-
-<div class="board">
+<div class="board" [class.board-single-track]="regularColumns.length === 0">
 
   <div class="board-regular-columns">
     @for (column of regularColumns; track column.id) {
@@ -145,7 +157,7 @@
     }
   </div>
 
-  @if (doneColumn; as column) {
+  @if (regularColumns.length > 0 && doneColumn; as column) {
   <div class="column column-done" [class.column-drag-over]="dragOverColumnId === column.id" pDroppable="cards"
     (onDrop)="drop(column)" (onDragEnter)="dragEnter(column)" (onDragLeave)="dragLeave()">
 

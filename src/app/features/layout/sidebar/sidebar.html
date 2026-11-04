@@ -1,0 +1,19 @@
+<aside class="sidebar">
+  <div class="sidebar-section-title">My Boards</div>
+
+  <nav class="sidebar-boards">
+    @for (b of boards; track b.id) {
+      <a [routerLink]="['/boards', b.id]" class="sidebar-board-link" [class.sidebar-board-active]="b.id === activeBoardId">
+        <span class="sidebar-board-dot"></span>
+        <span class="sidebar-board-name">{{ b.name }}</span>
+      </a>
+    }
+    @if (boards.length === 0) {
+      <div class="sidebar-empty">No boards yet</div>
+    }
+  </nav>
+
+  <a [routerLink]="['/boards']" class="sidebar-view-all">
+    <i class="pi pi-th-large"></i> View all boards
+  </a>
+</aside>

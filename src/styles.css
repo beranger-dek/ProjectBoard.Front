@@ -38,6 +38,10 @@
   --app-warning-border: #5a4420;
 }
 
+:root.app-dark .sidebar-board-active {
+  background: #1b2e4a;
+  color: #7aa8e8;
+}
 :root.app-dark .assignee-check-row-active {
   background: #1b2e4a;
   border-color: #3b82f6;

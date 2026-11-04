@@ -4,4 +4,11 @@
   <app-navbar></app-navbar>
 }
 
-<router-outlet />
+<div class="app-layout">
+  @if (auth.currentUser()) {
+    <app-sidebar></app-sidebar>
+  }
+  <main class="app-main">
+    <router-outlet></router-outlet>
+  </main>
+</div>

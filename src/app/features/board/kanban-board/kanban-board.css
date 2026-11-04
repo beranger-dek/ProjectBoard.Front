@@ -79,6 +79,62 @@
   margin-left: 0;
 }
 
+.clear-board-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: transparent;
+  border: 1px solid var(--app-border);
+  color: var(--app-text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.clear-board-btn:hover:not(:disabled) {
+  background: var(--app-danger-bg);
+  color: var(--app-danger-text);
+  border-color: var(--app-danger-text);
+}
+
+.clear-board-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.empty-board-state {
+  text-align: center;
+  padding: 3.5rem 1.5rem;
+  margin: 1rem 2rem 0;
+  border: 2px dashed var(--app-border);
+  border-radius: 14px;
+}
+
+.empty-board-icon {
+  font-size: 2.2rem;
+  color: var(--app-text-subtle);
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.empty-board-state h2 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--app-text);
+  margin: 0 0 0.4rem;
+}
+
+.empty-board-state p {
+  font-size: 0.88rem;
+  color: var(--app-text-muted);
+  margin: 0;
+  max-width: 360px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
 .progress-section {
   padding: 1rem 2rem 0;
   font-family: inherit;
@@ -187,7 +243,9 @@
   min-width: 100%;
   box-sizing: border-box;
 }
-
+.board-single-track {
+  grid-template-columns: 1fr;
+}
 .column {
   flex: 0 0 320px;
   background: var(--app-surface-alt);

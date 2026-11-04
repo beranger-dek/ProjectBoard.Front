@@ -1,0 +1,91 @@
+.sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  background: var(--app-surface);
+  border-right: 1px solid var(--app-border);
+  padding: 1.25rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  font-family: inherit;
+}
+
+.sidebar-section-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--app-text-subtle);
+  padding: 0 0.5rem;
+}
+
+.sidebar-boards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.sidebar-board-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--app-text-muted);
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sidebar-board-link:hover {
+  background: var(--app-surface-alt);
+  color: var(--app-text);
+}
+
+.sidebar-board-active {
+  background: var(--p-primary-50, #e8f0fe);
+  color: var(--p-primary-color, #3b82f6);
+}
+
+.sidebar-board-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+  opacity: 0.6;
+}
+
+.sidebar-board-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-empty {
+  font-size: 0.8rem;
+  color: var(--app-text-subtle);
+  padding: 0.5rem 0.6rem;
+}
+
+.sidebar-view-all {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--app-text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  border-top: 1px solid var(--app-border);
+  margin-top: 0.3rem;
+  padding-top: 0.75rem;
+}
+
+.sidebar-view-all:hover {
+  color: var(--app-text);
+}
