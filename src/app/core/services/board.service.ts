@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { environment } from '../../../environements/environement';
+import { environment } from '../../../environments/environment';
 import { Board, BoardSummary } from '../models/board.model';
 import { AuthService } from './auth.service';
 
@@ -50,7 +50,12 @@ export class BoardService {
             priority: card.priority.toLowerCase(),
             colorId: card.colorId,
             assigneeIds: card.assigneeIds,
-            comments: [], // comments aren't returned by the backend yet, see note below
+            comments: card.comments.map((cm: any) => ({
+              id: cm.id,
+              authorName: cm.authorName,
+              text: cm.text,
+              createdAt: new Date(cm.createdAt).getTime(),
+            })),
           })),
         })),
         activity: raw.activity.map((a: any) => ({
@@ -64,6 +69,16 @@ export class BoardService {
       return null;
     }
   }
+
+  async getBoardMembers(boardId: string): Promise<{ id: string; name: string; email: string }[]> {
+    return firstValueFrom(
+      this.http.get<{ id: string; name: string; email: string }[]>(
+        `${environment.apiUrl}/boards/${boardId}/members`,
+        { headers: this.authHeaders() }
+      )
+    );
+  }
+
   async createBoard(name: string): Promise<{ id: string }> {
     return firstValueFrom(
       this.http.post<{ id: string }>(`${environment.apiUrl}/boards`, { name }, { headers: this.authHeaders() })
@@ -81,7 +96,7 @@ export class BoardService {
       this.http.put(`${environment.apiUrl}/boards/${boardId}`, { name }, { headers: this.authHeaders() })
     );
   }
-  
+
   async addColumn(boardId: string, title: string): Promise<string> {
     const res = await firstValueFrom(
       this.http.post<{ id: string }>(`${environment.apiUrl}/boards/${boardId}/columns`, { title }, { headers: this.authHeaders() })
@@ -131,6 +146,26 @@ export class BoardService {
     }
     await firstValueFrom(
       this.http.patch(`${environment.apiUrl}/boards/${boardId}/columns/${columnId}/cards/${cardId}`, body, { headers: this.authHeaders() })
+    );
+  }
+
+  async addComment(boardId: string, columnId: string, cardId: string, text: string): Promise<string> {
+    const res = await firstValueFrom(
+      this.http.post<{ id: string }>(
+        `${environment.apiUrl}/boards/${boardId}/columns/${columnId}/cards/${cardId}/comments`,
+        { text },
+        { headers: this.authHeaders() }
+      )
+    );
+    return res.id;
+  }
+
+  async deleteComment(boardId: string, columnId: string, cardId: string, commentId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.delete(
+        `${environment.apiUrl}/boards/${boardId}/columns/${columnId}/cards/${cardId}/comments/${commentId}`,
+        { headers: this.authHeaders() }
+      )
     );
   }
 

@@ -1,0 +1,52 @@
+<div class="landing">
+    <nav class="landing-nav">
+        <span class="landing-logo">ProjectBoard</span>
+        <div class="landing-nav-actions">
+            <button class="theme-toggle-btn" type="button" (click)="theme.toggle()"
+                [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'">
+                <i class="pi" [class.pi-sun]="theme.isDark()" [class.pi-moon]="!theme.isDark()"></i>
+            </button>
+            <a [routerLink]="['/login']" class="landing-nav-link">Log in</a>
+            <p-button label="Get started" [routerLink]="['/register']"></p-button>
+        </div>
+    </nav>
+
+    <section class="landing-hero">
+        <h1 class="landing-title">Organize work that moves with your team</h1>
+        <p class="landing-subtitle">
+            Boards, cards, and comments in one place — invite your team, assign tasks, track progress,
+            and see what's changing without digging through spreadsheets or chat threads.
+        </p>
+        <div class="landing-hero-actions">
+            <p-button label="Create your first board" size="large" [routerLink]="['/register']"></p-button>
+            <a [routerLink]="['/login']" class="landing-hero-link">Already have an account? Log in →</a>
+        </div>
+    </section>
+
+    <section class="landing-features">
+        <div class="landing-feature">
+            <div class="landing-feature-icon"><i class="pi pi-table"></i></div>
+            <h3>Drag-and-drop boards</h3>
+            <p>Move cards between columns, reorder tasks, and track completion with a live progress bar.</p>
+        </div>
+        <div class="landing-feature">
+            <div class="landing-feature-icon"><i class="pi pi-users"></i></div>
+            <h3>Invite your team</h3>
+            <p>Bring collaborators onto a board and assign tasks to the people actually doing the work.</p>
+        </div>
+        <div class="landing-feature">
+            <div class="landing-feature-icon"><i class="pi pi-comments"></i></div>
+            <h3>Comments & activity</h3>
+            <p>Discuss tasks right where the work happens, with a full history of what changed and when.</p>
+        </div>
+        <div class="landing-feature">
+            <div class="landing-feature-icon"><i class="pi pi-moon"></i></div>
+            <h3>Light & dark mode</h3>
+            <p>Switch themes any time — your preference is remembered across sessions.</p>
+        </div>
+    </section>
+
+    <footer class="landing-footer">
+        <span>ProjectBoard — built as a learning project</span>
+    </footer>
+</div>

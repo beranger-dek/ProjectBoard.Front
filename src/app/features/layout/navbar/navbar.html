@@ -5,6 +5,17 @@
 
   <div class="navbar-right">
     @if (auth.currentUser(); as user) {
+      <a [routerLink]="['/mailbox']" class="mailbox-link">
+        <i class="pi pi-bell"></i>
+        @if (inviteService.pendingCount() > 0) {
+          <span class="mailbox-badge">{{ inviteService.pendingCount() }}</span>
+        }
+      </a>
+
+      <button class="theme-toggle-btn" type="button" (click)="theme.toggle()" [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'">
+        <i class="pi" [class.pi-sun]="theme.isDark()" [class.pi-moon]="!theme.isDark()"></i>
+      </button>
+
       <div class="navbar-user">
         <span class="navbar-avatar">{{ getInitials(user.name) }}</span>
         <span class="navbar-username">{{ user.name }}</span>

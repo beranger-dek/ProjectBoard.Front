@@ -1,0 +1,31 @@
+<div class="mailbox-page">
+  <div class="mailbox-header">
+    <h1>Mailbox</h1>
+  </div>
+
+  @if (loading) {
+    <div class="mailbox-empty">Loading...</div>
+  } @else if (invites.length === 0) {
+    <div class="mailbox-empty">
+      <i class="pi pi-inbox"></i>
+      <p>No notifications right now.</p>
+    </div>
+  } @else {
+    <div class="mailbox-list">
+      @for (invite of invites; track invite.id) {
+        <div class="mailbox-item">
+          <div class="mailbox-item-icon">
+            <i class="pi pi-user-plus"></i>
+          </div>
+          <div class="mailbox-item-text">
+            <strong>{{ invite.invitedByName }}</strong> invited you to <strong>"{{ invite.boardName }}"</strong>
+          </div>
+          <div class="mailbox-item-actions">
+            <p-button label="Accept" size="small" (onClick)="respond(invite, true)"></p-button>
+            <p-button label="Decline" size="small" severity="secondary" [text]="true" (onClick)="respond(invite, false)"></p-button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

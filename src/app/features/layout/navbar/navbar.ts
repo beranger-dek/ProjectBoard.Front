@@ -1,24 +1,29 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { AuthService } from '../../../core/services/auth.service';
-import { RouterLink } from '@angular/router';
+import { ThemeService } from '../../../core/services/theme.service';
+import { InviteService } from '../../../core/services/invite.service';
 
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [CommonModule, ButtonModule, RouterLink],
+  imports: [RouterLink, ButtonModule],
   templateUrl: './navbar.html',
   styleUrl: './navbar.css',
 })
-export class Navbar {
-  constructor(public auth: AuthService) {}
+export class Navbar implements OnInit {
+  constructor(
+    public auth: AuthService,
+    public theme: ThemeService,
+    public inviteService: InviteService
+  ) {}
+
+  async ngOnInit() {
+    await this.inviteService.getMyInvites();
+  }
 
   getInitials(name: string): string {
-    return name
-      .split(' ')
-      .map((part) => part[0])
-      .join('')
-      .toUpperCase();
+    return name.split(' ').map((p) => p[0]).join('').toUpperCase();
   }
 }

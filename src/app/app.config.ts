@@ -12,7 +12,14 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
     provideRouter(routes),
-    provideOptimus({ theme: { preset: Lara } }),
+    provideOptimus({
+      theme: {
+        preset: Lara,
+        options: {
+          darkModeSelector: '.app-dark',
+        },
+      },
+    }),
     MessageService,
     provideHttpClient(),
   ],

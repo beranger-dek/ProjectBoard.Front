@@ -10,19 +10,25 @@
 }
 
 .board-page-title {
+  flex: 1; /* pushes the Activity button to the right */
+  font-size: 1.3rem;
+  font-weight: 800;
+  margin: 0;
+  color: var(--app-text);
   cursor: text;
   padding: 0.1rem 0.3rem;
   border-radius: 4px;
 }
 
 .board-page-title:hover {
-  background: rgba(0, 0, 0, 0.04);
+  background: var(--app-hover-overlay);
 }
 
 .board-page-title-input {
   font-size: 1.3rem;
   font-weight: 800;
   padding: 0.1rem 0.3rem;
+  color: var(--app-text);
 }
 
 .back-link {
@@ -36,23 +42,41 @@
   text-decoration: underline;
 }
 
-.board-page-title {
-  font-size: 1.3rem;
-  font-weight: 800;
-  margin: 0;
-}
-
 .column-limit-banner {
   margin: 0.75rem 2rem 0;
   padding: 0.6rem 1rem;
-  background: #fff4e0;
-  color: #8a5a0a;
-  border: 1px solid #f5dba8;
+  background: var(--app-warning-bg);
+  color: var(--app-warning-text);
+  border: 1px solid var(--app-warning-border);
   border-radius: 8px;
   font-size: 0.83rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.member-avatar-row {
+  display: flex;
+  align-items: center;
+}
+
+.member-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--app-bg);
+  color: white;
+  font-size: 0.68rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: -8px;
+  flex-shrink: 0;
+}
+
+.member-avatar:first-child {
+  margin-left: 0;
 }
 
 .progress-section {
@@ -70,17 +94,17 @@
 .progress-label {
   font-size: 0.85rem;
   font-weight: 700;
-  color: #444;
+  color: var(--app-text);
 }
 
 .progress-count {
   font-size: 0.8rem;
-  color: #888;
+  color: var(--app-text-subtle);
 }
 
 .progress-track {
   height: 8px;
-  background: #e6e7e9;
+  background: var(--app-border);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -110,9 +134,11 @@
   max-width: 420px;
   height: 40px;
   padding: 0.45rem 0.7rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--app-border);
   border-radius: 6px;
   font-size: 0.85rem;
+  background: var(--app-surface);
+  color: var(--app-text);
 }
 
 .filter-assignee {
@@ -142,7 +168,7 @@
    ============================================ */
 .board {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px; /* flexible scrollable region + fixed Done column */
+  grid-template-columns: minmax(0, 1fr) 320px;
   gap: 2rem;
   align-items: start;
   padding: 2rem;
@@ -157,13 +183,14 @@
   align-items: flex-start;
   overflow-x: auto;
   overflow-y: hidden;
-  width: 0;          /* forces sizing from min-width instead of intrinsic content width */
-  min-width: 100%;   /* ...then stretches back to exactly fill the grid track */
+  width: 0;
+  min-width: 100%;
   box-sizing: border-box;
 }
+
 .column {
   flex: 0 0 320px;
-  background: var(--p-surface-50, #f4f5f7);
+  background: var(--app-surface-alt);
   border-radius: 10px;
   padding: 0.75rem;
   display: flex;
@@ -175,7 +202,6 @@
 
 .column-done {
   border-left: 3px solid var(--p-primary-color, #3b82f6);
-  /* width comes from the grid's second track (320px) — no flex-basis needed here */
 }
 
 .column-drag-over {
@@ -194,7 +220,7 @@
 .column-title {
   font-weight: 600;
   font-size: 0.95rem;
-  color: #333;
+  color: var(--app-text);
   text-transform: uppercase;
   letter-spacing: 0.03em;
   cursor: text;
@@ -203,7 +229,7 @@
 }
 
 .column-title:hover {
-  background: rgba(0, 0, 0, 0.04);
+  background: var(--app-hover-overlay);
 }
 
 .column-title-input {
@@ -214,6 +240,7 @@
   padding: 0.15rem 0.3rem;
   flex: 1;
   min-width: 0;
+  color: var(--app-text);
 }
 
 .column-header-actions {
@@ -224,8 +251,8 @@
 }
 
 .column-count {
-  background: #dfe1e6;
-  color: #555;
+  background: var(--app-border);
+  color: var(--app-text-muted);
   font-size: 0.75rem;
   font-weight: 600;
   border-radius: 999px;
@@ -239,7 +266,7 @@
 .column-delete-btn {
   background: transparent;
   border: none;
-  color: #aaa;
+  color: var(--app-text-subtle);
   font-size: 1rem;
   line-height: 1;
   cursor: pointer;
@@ -248,8 +275,8 @@
 }
 
 .column-delete-btn:hover {
-  background: #fbeaea;
-  color: #d33;
+  background: var(--app-danger-bg);
+  color: var(--app-danger-text);
 }
 
 /* ============================================
@@ -264,8 +291,8 @@
   width: 100%;
   text-align: left;
   background: transparent;
-  border: 2px dashed #d5d7db;
-  color: #777;
+  border: 2px dashed var(--app-border);
+  color: var(--app-text-subtle);
   font-size: 0.85rem;
   padding: 0.75rem 1rem;
   border-radius: 10px;
@@ -273,13 +300,13 @@
 }
 
 .add-column-trigger:hover {
-  background: #f4f5f7;
-  border-color: #bbb;
-  color: #444;
+  background: var(--app-surface-alt);
+  border-color: var(--app-text-subtle);
+  color: var(--app-text-muted);
 }
 
 .add-column-form {
-  background: var(--p-surface-50, #f4f5f7);
+  background: var(--app-surface-alt);
   border-radius: 10px;
   padding: 0.75rem;
   display: flex;
@@ -290,9 +317,11 @@
 .add-column-input {
   width: 100%;
   padding: 0.4rem 0.6rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--app-border);
   border-radius: 6px;
   font-size: 0.85rem;
+  background: var(--app-surface);
+  color: var(--app-text);
 }
 
 .add-column-actions {
@@ -322,10 +351,11 @@
   min-height: 120px;
   transition: box-shadow 0.15s ease, background 0.15s ease;
 }
+
 .card-drop-target::before {
   content: '';
   position: absolute;
-  top: -8px; /* sits in the gap above the card, matching .cards { gap: 0.65rem } */
+  top: -8px;
   left: 0;
   right: 0;
   height: 3px;
@@ -334,7 +364,7 @@
 }
 
 .card:hover {
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
 }
 
 .card-title-row {
@@ -347,7 +377,8 @@
   font-size: 1rem;
   font-weight: 600;
   word-break: break-word;
-  padding-right: 1.5rem; /* keep long titles from running under the delete button */
+  padding-right: 1.5rem;
+  /* no hardcoded color — inherits from the card's inline color style (getColorPreset) */
 }
 
 .card-desc-preview {
@@ -370,13 +401,31 @@
   margin-top: auto;
 }
 
+.due-add-btn {
+  background: transparent;
+  border: 1px dashed var(--app-border);
+  color: var(--app-text-subtle);
+  font-size: 0.72rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.due-add-btn:hover {
+  border-color: var(--app-text-subtle);
+  color: var(--app-text-muted);
+}
+
 .delete-btn {
   position: absolute;
   top: 0.6rem;
   right: 0.6rem;
   background: transparent;
   border: none;
-  color: #bbb;
+  color: var(--app-text-subtle);
   font-size: 1.2rem;
   line-height: 1;
   cursor: pointer;
@@ -391,13 +440,13 @@
 }
 
 .delete-btn:hover {
-  background: #fbeaea;
-  color: #d33;
+  background: var(--app-danger-bg);
+  color: var(--app-danger-text);
 }
 
 /* Done card styling */
 .card-done-icon {
-  color: #1e7e34;
+  color: #2e9e4a; /* semantic success color, intentionally fixed across themes */
   font-size: 0.85rem;
   flex-shrink: 0;
 }
@@ -423,20 +472,17 @@
   display: inline-block;
 }
 
-.priority-low { background: #e6f4ea; color: #1e7e34; }
-.priority-medium { background: #fff4e0; color: #b8720a; }
-.priority-high { background: #fde8e8; color: #c0392b; }
-
 .due-chip {
   font-size: 0.75rem;
-  color: #666;
+  color: var(--app-text-muted);
   display: flex;
   align-items: center;
   gap: 0.3rem;
+  cursor: pointer;
 }
 
 .due-overdue {
-  color: #d33;
+  color: #e05252;
   font-weight: 600;
 }
 
@@ -452,7 +498,7 @@
   text-align: left;
   background: transparent;
   border: none;
-  color: #666;
+  color: var(--app-text-muted);
   font-size: 0.85rem;
   padding: 0.5rem;
   border-radius: 6px;
@@ -460,8 +506,8 @@
 }
 
 .add-card-trigger:hover {
-  background: #e2e4e9;
-  color: #333;
+  background: var(--app-hover-overlay);
+  color: var(--app-text);
 }
 
 .add-card-form {
@@ -473,9 +519,11 @@
 .add-card-input {
   width: 100%;
   padding: 0.4rem 0.6rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--app-border);
   border-radius: 6px;
   font-size: 0.85rem;
+  background: var(--app-surface);
+  color: var(--app-text);
 }
 
 .add-card-actions {
@@ -505,8 +553,8 @@
 }
 
 .avatar-empty {
-  background: #dfe1e6;
-  color: #666;
+  background: var(--app-border);
+  color: var(--app-text-muted);
   font-size: 0.95rem;
 }
 
@@ -526,7 +574,7 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  border: 2px solid white;
+  border: 2px solid var(--app-surface);
   margin-left: -8px;
   font-size: 0.65rem;
 }
@@ -539,17 +587,17 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  border: 2px solid white;
+  border: 2px solid var(--app-surface);
   margin-left: -8px;
   font-size: 0.85rem;
 }
 
 .assignee-picker {
   position: fixed;
-  background: white;
-  border: 1px solid #e0e0e0;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
   border-radius: 8px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
   padding: 0.3rem;
   z-index: 1000;
   width: 200px;
@@ -567,10 +615,11 @@
   border-radius: 6px;
   font-size: 0.8rem;
   cursor: pointer;
+  color: var(--app-text);
 }
 
 .assignee-option:hover {
-  background: #f2f3f5;
+  background: var(--app-hover-overlay);
 }
 
 .assignee-name {
@@ -587,7 +636,7 @@
    ============================================ */
 .no-results {
   text-align: center;
-  color: #999;
+  color: var(--app-text-subtle);
   font-size: 0.8rem;
   padding: 1rem 0.5rem;
 }
@@ -598,6 +647,7 @@
 .drawer-title {
   font-size: 1.4rem;
   font-weight: 800;
+  color: var(--app-text);
 }
 
 .detail-panel {
@@ -618,12 +668,12 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.02em;
-  color: #888;
+  color: var(--app-text-subtle);
 }
 
 .detail-value {
   font-size: 0.92rem;
-  color: #222;
+  color: var(--app-text);
   min-height: 1.4rem;
 }
 
@@ -636,8 +686,8 @@
 }
 
 .detail-value-clickable:hover {
-  background: #f7f7f8;
-  border-color: #e2e2e2;
+  background: var(--app-surface-alt);
+  border-color: var(--app-border);
 }
 
 .detail-value-multiline {
@@ -648,7 +698,7 @@
 .detail-title-value {
   font-size: 1.6rem;
   font-weight: 800;
-  color: #111;
+  color: var(--app-text);
   padding: 0.4rem 0.5rem;
   border-radius: 6px;
   cursor: text;
@@ -656,12 +706,13 @@
 }
 
 .detail-title-value:hover {
-  background: #f7f7f8;
+  background: var(--app-surface-alt);
 }
 
 .detail-title-input {
   font-size: 1.6rem;
   font-weight: 800;
+  color: var(--app-text);
 }
 
 .full-width {
@@ -686,10 +737,11 @@
   border-radius: 6px;
   font-size: 0.9rem;
   cursor: pointer;
+  color: var(--app-text);
 }
 
 .assignee-check-row:hover {
-  background: #f7f7f8;
+  background: var(--app-surface-alt);
 }
 
 .assignee-check-row-active {
@@ -707,7 +759,7 @@
   width: 100%;
   aspect-ratio: 1;
   border-radius: 8px;
-  border: 2px solid #e2e2e2;
+  border: 2px solid var(--app-border);
   cursor: pointer;
   transition: transform 0.08s ease, border-color 0.1s ease;
 }
@@ -717,8 +769,8 @@
 }
 
 .color-swatch-active {
-  border-color: #222;
-  box-shadow: 0 0 0 2px white inset;
+  border-color: var(--app-text);
+  box-shadow: 0 0 0 2px var(--app-surface) inset;
 }
 
 .comment-list {
@@ -731,7 +783,7 @@
 }
 
 .comment-item {
-  background: #f7f7f8;
+  background: var(--app-surface-alt);
   border-radius: 8px;
   padding: 0.6rem 0.7rem;
 }
@@ -746,19 +798,19 @@
 .comment-author {
   font-size: 0.82rem;
   font-weight: 700;
-  color: #333;
+  color: var(--app-text);
 }
 
 .comment-time {
   font-size: 0.7rem;
-  color: #999;
+  color: var(--app-text-subtle);
   flex: 1;
 }
 
 .comment-delete-btn {
   background: transparent;
   border: none;
-  color: #bbb;
+  color: var(--app-text-subtle);
   font-size: 0.95rem;
   line-height: 1;
   cursor: pointer;
@@ -768,21 +820,21 @@
 }
 
 .comment-delete-btn:hover {
-  background: #fbeaea;
-  color: #d33;
+  background: var(--app-danger-bg);
+  color: var(--app-danger-text);
 }
 
 .comment-text {
   margin: 0;
   font-size: 0.85rem;
-  color: #333;
+  color: var(--app-text);
   white-space: pre-wrap;
   word-break: break-word;
 }
 
 .comment-empty {
   font-size: 0.8rem;
-  color: #999;
+  color: var(--app-text-subtle);
   padding: 0.5rem 0.2rem;
 }
 
@@ -795,29 +847,23 @@
 .comment-input {
   flex: 1;
   padding: 0.4rem 0.6rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--app-border);
   border-radius: 6px;
   font-size: 0.85rem;
-}
-.board-page-header {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.25rem 2rem 0;
-  font-family: inherit;
+  background: var(--app-surface);
+  color: var(--app-text);
 }
 
-.board-page-title {
-  flex: 1; /* pushes the Activity button to the right */
-}
-
+/* ============================================
+   Activity panel
+   ============================================ */
 .activity-toggle-btn {
   display: flex;
   align-items: center;
   gap: 0.4rem;
   background: transparent;
-  border: 1px solid #ddd;
-  color: #555;
+  border: 1px solid var(--app-border);
+  color: var(--app-text-muted);
   font-size: 0.82rem;
   font-weight: 600;
   padding: 0.4rem 0.8rem;
@@ -826,13 +872,13 @@
 }
 
 .activity-toggle-btn:hover {
-  background: #f4f5f7;
+  background: var(--app-surface-alt);
 }
 
 .activity-panel {
   margin: 0.75rem 2rem 0;
-  background: white;
-  border: 1px solid #eee;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
   border-radius: 8px;
   padding: 0.6rem 0.9rem;
   max-height: 220px;
@@ -845,7 +891,7 @@
   align-items: baseline;
   gap: 0.4rem;
   padding: 0.4rem 0;
-  border-bottom: 1px solid #f2f2f2;
+  border-bottom: 1px solid var(--app-border);
   font-size: 0.82rem;
   flex-wrap: wrap;
 }
@@ -856,22 +902,56 @@
 
 .activity-author {
   font-weight: 700;
-  color: #333;
+  color: var(--app-text);
 }
 
 .activity-message {
-  color: #555;
+  color: var(--app-text-muted);
   flex: 1;
 }
 
 .activity-time {
-  color: #999;
+  color: var(--app-text-subtle);
   font-size: 0.72rem;
   white-space: nowrap;
 }
 
 .activity-empty {
-  color: #999;
+  color: var(--app-text-subtle);
   font-size: 0.8rem;
   padding: 0.5rem 0.2rem;
+}
+
+.invite-toggle-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: transparent;
+  border: 1px solid var(--app-border);
+  color: var(--app-text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.invite-toggle-btn:hover {
+  background: var(--app-surface-alt);
+}
+
+.invite-form {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.invite-input {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  font-size: 0.82rem;
+  background: var(--app-surface);
+  color: var(--app-text);
+  min-width: 200px;
 }

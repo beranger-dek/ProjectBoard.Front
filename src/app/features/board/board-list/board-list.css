@@ -16,6 +16,7 @@
   font-size: 1.5rem;
   font-weight: 800;
   margin: 0;
+  color: var(--app-text);
 }
 
 .create-board-form {
@@ -29,13 +30,15 @@
   flex: 1;
   max-width: 300px;
   padding: 0.45rem 0.7rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--app-border);
   border-radius: 6px;
+  background: var(--app-surface);
+  color: var(--app-text);
 }
 
 .empty-state {
   text-align: center;
-  color: #888;
+  color: var(--app-text-subtle);
   padding: 3rem 1rem;
 }
 
@@ -47,8 +50,8 @@
 
 .board-card {
   position: relative;
-  background: white;
-  border: 1px solid #eee;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
   border-radius: 10px;
   padding: 1.2rem;
   cursor: pointer;
@@ -57,7 +60,7 @@
 }
 
 .board-card:hover {
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
 }
 
 .board-card-top {
@@ -70,29 +73,9 @@
 .board-card-name {
   font-weight: 700;
   font-size: 1.05rem;
+  color: var(--app-text);
 }
 
-.board-delete-btn {
-  background: transparent;
-  border: none;
-  color: #bbb;
-  font-size: 1.1rem;
-  cursor: pointer;
-  line-height: 1;
-  padding: 0.1rem 0.3rem;
-  border-radius: 4px;
-}
-
-.board-delete-btn:hover {
-  background: #fbeaea;
-  color: #d33;
-}
-
-.board-card-meta {
-  margin-top: 0.6rem;
-  font-size: 0.8rem;
-  color: #888;
-}
 .board-card-actions {
   display: flex;
   align-items: center;
@@ -103,7 +86,7 @@
 .board-edit-btn {
   background: transparent;
   border: none;
-  color: #aaa;
+  color: var(--app-text-subtle);
   font-size: 0.85rem;
   cursor: pointer;
   padding: 0.15rem 0.3rem;
@@ -111,8 +94,8 @@
 }
 
 .board-edit-btn:hover {
-  background: #f0f1f3;
-  color: #444;
+  background: var(--app-surface-alt);
+  color: var(--app-text-muted);
 }
 
 .board-rename-input {
@@ -121,6 +104,30 @@
   font-weight: 700;
   font-size: 1.05rem;
   padding: 0.2rem 0.4rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--app-border);
   border-radius: 4px;
+  background: var(--app-surface);
+  color: var(--app-text);
+}
+
+.board-delete-btn {
+  background: transparent;
+  border: none;
+  color: var(--app-text-subtle);
+  font-size: 1.1rem;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0.1rem 0.3rem;
+  border-radius: 4px;
+}
+
+.board-delete-btn:hover {
+  background: var(--app-danger-bg);
+  color: var(--app-danger-text);
+}
+
+.board-card-meta {
+  margin-top: 0.6rem;
+  font-size: 0.8rem;
+  color: var(--app-text-subtle);
 }

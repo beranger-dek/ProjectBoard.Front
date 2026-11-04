@@ -1,15 +1,38 @@
 <div class="board-page-header">
   <a class="back-link" [routerLink]="['/boards']">← My Boards</a>
+
   @if (editingBoardName) {
   <input pInputText type="text" class="board-page-title-input" [(ngModel)]="boardNameDraft"
     (blur)="confirmEditBoardName()" (keyup.enter)="confirmEditBoardName()" autofocus />
   } @else {
   <h1 class="board-page-title" (click)="startEditBoardName()">{{ boardName }}</h1>
   }
+
+  <div class="member-avatar-row" [title]="boardMembers.length + ' member(s) on this board'">
+    @for (member of boardMembers; track member.id) {
+    <span class="member-avatar" [style.background]="member.color" [title]="member.name">
+      {{ getInitials(member.name) }}
+    </span>
+    }
+  </div>
+  @if (showInviteInput) {
+  <div class="invite-form">
+    <input pInputText type="email" class="invite-input" placeholder="Email to invite..." [(ngModel)]="inviteEmail"
+      (keyup.enter)="sendInvite()" (keyup.escape)="toggleInviteInput()" autofocus />
+    <p-button label="Send" size="small" (onClick)="sendInvite()"></p-button>
+    <p-button label="Cancel" size="small" severity="secondary" [text]="true" (onClick)="toggleInviteInput()"></p-button>
+  </div>
+  } @else {
+  <button class="invite-toggle-btn" type="button" (click)="toggleInviteInput()">
+    <i class="pi pi-user-plus"></i> Invite
+  </button>
+  }
+
   <button class="activity-toggle-btn" type="button" (click)="toggleActivityPanel()">
     <i class="pi pi-history"></i> Activity
   </button>
 </div>
+
 @if (showActivityPanel) {
 <div class="activity-panel">
   @if (activityLog.length === 0) {
@@ -162,14 +185,11 @@
     <div class="cards">
       @for (card of getFilteredCards(column); track card.id) {
 
-      <div class="card" [class.card-done]="column.isFixed"
-        [class.card-drop-target]="dragOverCardId === card.id"
-        pDraggable="cards" pDroppable="cards"
-        (onDragStart)="dragStart(card, column)" (onDragEnd)="dragEnd()"
+      <div class="card" [class.card-done]="column.isFixed" [class.card-drop-target]="dragOverCardId === card.id"
+        pDraggable="cards" pDroppable="cards" (onDragStart)="dragStart(card, column)" (onDragEnd)="dragEnd()"
         (onDragEnter)="cardDragEnter(card, $event)" (onDragLeave)="cardDragLeave($event)"
-        (onDrop)="dropOnCard(card, column, $event)"
-        (click)="openDetail(card)"
-        [style.background]="getColorPreset(card).background" [style.color]="getColorPreset(card).text">
+        (onDrop)="dropOnCard(card, column, $event)" (click)="openDetail(card)"
+        [style.background]="getCardBackground(card)" [style.color]="getCardTextColor(card)">
 
         <button class="delete-btn" type="button" (click)="deleteCard(column, card, $event); $event.stopPropagation()"
           aria-label="Delete card">&times;</button>
@@ -186,11 +206,21 @@
         }
 
         <div class="card-meta">
-          <span class="priority-chip" [class]="'priority-' + card.priority">{{ card.priority }}</span>
-          @if (card.dueDate) {
-          <span class="due-chip" [class.due-overdue]="isOverdue(card)">
+          <span class="priority-chip" [style.background]="getPriorityChipStyle(card).background"
+            [style.color]="getPriorityChipStyle(card).color" [style.border]="getPriorityChipStyle(card).border">
+            {{card.priority }}
+          </span>
+          @if (editingDueDateCardId === card.id) {
+          <p-datepicker [(ngModel)]="card.dueDate" dateFormat="M d, yy" [showIcon]="true" [size]="'small'"
+            appendTo="body" (onSelect)="updateDueDateOnCard(card)" (click)="$event.stopPropagation()"></p-datepicker>
+          } @else if (card.dueDate) {
+          <span class="due-chip" [class.due-overdue]="isOverdue(card)" (click)="startEditDueDateOnCard(card, $event)">
             <i class="pi pi-calendar"></i> {{ card.dueDate | date:'MMM d' }}
           </span>
+          } @else {
+          <button class="due-add-btn" type="button" (click)="startEditDueDateOnCard(card, $event)">
+            <i class="pi pi-calendar-plus"></i> Add due date
+          </button>
           }
         </div>
 
@@ -285,7 +315,9 @@
           (onChange)="stopEdit()"></p-select>
         } @else {
         <div class="detail-value detail-value-clickable" (click)="startEdit('priority')">
-          <span class="priority-chip" [class]="'priority-' + editingCard.priority">
+          <span class="priority-chip" [style.background]="getPriorityChipStyle(editingCard).background"
+            [style.color]="getPriorityChipStyle(editingCard).color"
+            [style.border]="getPriorityChipStyle(editingCard).border">
             {{ priorityLabel(editingCard.priority) }}
           </span>
         </div>
@@ -315,7 +347,8 @@
         <label>Card color</label>
         <div class="color-swatch-grid">
           @for (preset of colorPresets; track preset.id) {
-          <button class="color-swatch" type="button" [style.background]="preset.background"
+          <button class="color-swatch" type="button"
+            [style.background]="theme.isDark() ? preset.backgroundDark : preset.background"
             [class.color-swatch-active]="editingCard.colorId === preset.id" [title]="preset.label"
             (click)="setCardColor(editingCard, preset.id)"></button>
           }

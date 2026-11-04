@@ -2,10 +2,9 @@ import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/guards/auth-guard';
 
 export const routes: Routes = [
-    {
-        path: '', 
-        redirectTo: 'login',
-        pathMatch: 'full',
+    { 
+        path: '',
+         loadComponent: () => import('./features/landing/landing').then(m => m.Landing)
     },
     {
         path: 'register',
@@ -30,5 +29,11 @@ export const routes: Routes = [
         loadComponent: () => import("./features/board/kanban-board/kanban-board").then(f => f.KanbanBoard),
         title: "ProjectBoard | Board",
         canActivate: [authGuard],
-    }
+    },
+    {
+        path: 'mailbox',
+        loadComponent: () => import('./features/mailbox/mailbox').then(m => m.Mailbox),
+        title: "ProjectBoard | Mailbox",
+        canActivate: [authGuard],
+    },
 ];

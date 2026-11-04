@@ -17,6 +17,8 @@ import { CardColorPreset, CARD_COLOR_PRESETS } from '../../../core/data/card-col
 import { Card, Column, Priority, Comment, ActivityEntry } from '../../../core/models/board.model';
 import { BoardService } from '../../../core/services/board.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { ThemeService } from '../../../core/services/theme.service';
+import { InviteService } from '../../../core/services/invite.service';
 
 type EditableField = 'title' | 'description' | 'dueDate' | 'priority' | null;
 
@@ -90,8 +92,10 @@ export class KanbanBoard implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private elementRef: ElementRef,
-    private cdr: ChangeDetectorRef
-  ) {}
+    private cdr: ChangeDetectorRef,
+    public theme: ThemeService,
+    private inviteService: InviteService,
+  ) { }
 
   private get userName(): string {
     return this.auth.currentUser()?.name ?? 'Unknown';
@@ -107,12 +111,38 @@ export class KanbanBoard implements OnInit {
   }
 
   private async buildTeam(): Promise<TeamMember[]> {
-    const users = await this.auth.getAllUsers();
-    return users.map((u) => ({
+    const members = await this.board.getBoardMembers(this.boardId);
+    return members.map((u) => ({
       id: u.id,
       name: u.name,
       color: this.colorForEmail(u.email),
     }));
+  }
+
+  showInviteInput = false;
+  inviteEmail = '';
+
+  toggleInviteInput() {
+    this.showInviteInput = !this.showInviteInput;
+    this.inviteEmail = '';
+    this.cdr.markForCheck();
+  }
+
+  async sendInvite() {
+    const email = this.inviteEmail.trim();
+    if (!email) return;
+
+    try {
+      await this.inviteService.createInvite(this.boardId, email);
+      this.inviteEmail = '';
+      this.showInviteInput = false;
+      this.cdr.markForCheck();
+      this.messageService.add({ severity: 'success', summary: 'Invite sent', detail: `Invited ${email}`, life: 2500 });
+    } catch (err: any) {
+      const message = err?.error?.message ?? 'Failed to send invite';
+      this.messageService.add({ severity: 'error', summary: message, life: 3000 });
+      this.cdr.markForCheck();
+    }
   }
 
   private logActivityLocally(message: string) {
@@ -174,11 +204,14 @@ export class KanbanBoard implements OnInit {
   }
 
   async ngOnInit() {
-    this.team = await this.buildTeam();
-    this.cdr.markForCheck();
-
     this.boardId = this.route.snapshot.paramMap.get('boardId') ?? '';
-    const data = await this.board.getBoard(this.boardId);
+
+    const [team, data] = await Promise.all([
+      this.buildTeam(),
+      this.board.getBoard(this.boardId),
+    ]);
+
+    this.team = team;
 
     if (!data) {
       this.router.navigate(['/boards']);
@@ -368,6 +401,10 @@ export class KanbanBoard implements OnInit {
     return name.split(' ').map((p) => p[0]).join('').toUpperCase();
   }
 
+  get boardMembers(): TeamMember[] {
+    return this.team;
+  }
+
   isAssigned(card: Card, memberId: string): boolean {
     return card.assigneeIds.includes(memberId);
   }
@@ -424,8 +461,14 @@ export class KanbanBoard implements OnInit {
     this.cdr.markForCheck();
   }
 
-  getColorPreset(card: Card): CardColorPreset {
-    return this.colorPresets.find((c) => c.id === card.colorId) ?? this.colorPresets[0];
+  getCardBackground(card: Card): string {
+    const preset = this.colorPresets.find((c) => c.id === card.colorId) ?? this.colorPresets[0];
+    return this.theme.isDark() ? preset.backgroundDark : preset.background;
+  }
+
+  getCardTextColor(card: Card): string {
+    const preset = this.colorPresets.find((c) => c.id === card.colorId) ?? this.colorPresets[0];
+    return this.theme.isDark() ? preset.textDark : preset.text;
   }
 
   async setCardColor(card: Card, colorId: string) {
@@ -440,6 +483,32 @@ export class KanbanBoard implements OnInit {
     } catch {
       this.messageService.add({ severity: 'error', summary: 'Failed to save color', life: 2500 });
       this.cdr.markForCheck();
+    }
+  }
+
+  getPriorityChipStyle(card: Card): { background: string; color: string; border: string } {
+    const bg = this.getCardBackground(card);
+    const accent = this.getCardTextColor(card);
+
+    switch (card.priority) {
+      case 'low':
+        return {
+          background: `color-mix(in srgb, ${bg} 35%, transparent)`,
+          color: accent,
+          border: `1px solid color-mix(in srgb, ${accent} 50%, transparent)`,
+        };
+      case 'medium':
+        return {
+          background: bg,
+          color: accent,
+          border: `1px solid ${accent}`,
+        };
+      case 'high':
+        return {
+          background: accent,
+          color: bg,
+          border: `1px solid ${accent}`,
+        };
     }
   }
 
@@ -619,27 +688,64 @@ export class KanbanBoard implements OnInit {
     this.cdr.markForCheck();
   }
 
-  // --- Comments ---
-  // NOTE: still local-only, no backend endpoint yet — flagged previously, unchanged here.
+  editingDueDateCardId: string | null = null;
 
-  addComment(card: Card) {
+  startEditDueDateOnCard(card: Card, event: Event) {
+    event.stopPropagation(); // don't also open the detail drawer
+    this.editingDueDateCardId = card.id;
+    this.cdr.markForCheck();
+  }
+
+  async updateDueDateOnCard(card: Card) {
+    const column = this.columns.find((c) => c.cards.some((cd) => cd.id === card.id));
+    this.editingDueDateCardId = null;
+    this.cdr.markForCheck();
+
+    if (!column) return;
+
+    try {
+      await this.board.updateCard(this.boardId, column.id, card.id, { dueDate: card.dueDate });
+    } catch {
+      this.messageService.add({ severity: 'error', summary: 'Failed to update due date', life: 2500 });
+      this.cdr.markForCheck();
+    }
+  }
+
+  // --- Comments ---
+  async addComment(card: Card) {
     const text = this.newCommentText.trim();
     if (!text) return;
 
-    card.comments.push({
-      id: crypto.randomUUID(),
-      authorName: this.userName,
-      text,
-      createdAt: Date.now(),
-    });
+    const column = this.columns.find((c) => c.cards.some((cd) => cd.id === card.id));
+    if (!column) return;
 
-    this.newCommentText = '';
-    this.cdr.markForCheck();
-    this.logActivityLocally(`commented on "${card.title}"`);
+    try {
+      const id = await this.board.addComment(this.boardId, column.id, card.id, text);
+      card.comments.push({
+        id,
+        authorName: this.userName,
+        text,
+        createdAt: Date.now(),
+      });
+      this.newCommentText = '';
+      this.cdr.markForCheck();
+    } catch {
+      this.messageService.add({ severity: 'error', summary: 'Failed to post comment', life: 2500 });
+      this.cdr.markForCheck();
+    }
   }
 
-  deleteComment(card: Card, comment: Comment) {
-    card.comments = card.comments.filter((c) => c.id !== comment.id);
-    this.cdr.markForCheck();
+  async deleteComment(card: Card, comment: Comment) {
+    const column = this.columns.find((c) => c.cards.some((cd) => cd.id === card.id));
+    if (!column) return;
+
+    try {
+      await this.board.deleteComment(this.boardId, column.id, card.id, comment.id);
+      card.comments = card.comments.filter((c) => c.id !== comment.id);
+      this.cdr.markForCheck();
+    } catch {
+      this.messageService.add({ severity: 'error', summary: 'Failed to delete comment', life: 2500 });
+      this.cdr.markForCheck();
+    }
   }
 }
