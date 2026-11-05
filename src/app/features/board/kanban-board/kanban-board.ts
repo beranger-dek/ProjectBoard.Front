@@ -109,13 +109,13 @@ export class KanbanBoard implements OnInit {
   }
 
   private async buildTeam(): Promise<TeamMember[]> {
-    const members = await this.board.getBoardMembers(this.boardId);
-    return members.map((u) => ({
-      id: u.id,
-      name: u.name,
-      color: this.colorForEmail(u.email),
-    }));
-  }
+  const members = await this.board.getBoardMembers(this.boardId);
+  return members.map((u) => ({
+    id: u.id,
+    name: u.name,
+    color: u.avatarColor, // was: this.colorForEmail(u.email)
+  }));
+}
 
   showInviteInput = false;
   inviteEmail = '';

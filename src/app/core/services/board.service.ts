@@ -71,9 +71,9 @@ export class BoardService {
     }
   }
 
-  async getBoardMembers(boardId: string): Promise<{ id: string; name: string; email: string }[]> {
+  async getBoardMembers(boardId: string): Promise<{ id: string; name: string; email: string; avatarColor: string }[]> {
     return firstValueFrom(
-      this.http.get<{ id: string; name: string; email: string }[]>(
+      this.http.get<{ id: string; name: string; email: string; avatarColor: string }[]>(
         `${environment.apiUrl}/boards/${boardId}/members`,
         { headers: this.authHeaders() }
       )

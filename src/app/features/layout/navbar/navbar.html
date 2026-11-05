@@ -21,9 +21,40 @@
         <i class="pi" [class.pi-sun]="theme.isDark()" [class.pi-moon]="!theme.isDark()"></i>
       </button>
 
-      <div class="navbar-user">
-        <span class="navbar-avatar">{{ getInitials(user.name) }}</span>
-        <span class="navbar-username">{{ user.name }}</span>
+      <div class="navbar-user-wrapper">
+        <button class="navbar-user" type="button" (click)="openProfilePopover($event)">
+          <span class="navbar-avatar" [style.background]="user.avatarColor">{{ getInitials(user.name) }}</span>
+          <span class="navbar-username">{{ user.name }}</span>
+        </button>
+
+        @if (profilePopoverOpen) {
+          <div class="profile-popover" (click)="stopClickPropagation($event)">
+            <div class="profile-field">
+              <label>Name</label>
+              <input pInputText type="text" [(ngModel)]="nameDraft" class="profile-name-input" />
+            </div>
+
+            <div class="profile-field">
+              <label>Avatar color</label>
+              <div class="profile-swatch-grid">
+                @for (color of avatarColors; track color) {
+                  <button
+                    class="profile-swatch"
+                    type="button"
+                    [style.background]="color"
+                    [class.profile-swatch-active]="colorDraft === color"
+                    (click)="colorDraft = color"
+                  ></button>
+                }
+              </div>
+            </div>
+
+            <div class="profile-popover-actions">
+              <p-button label="Save" size="small" (onClick)="saveProfile()"></p-button>
+              <p-button label="Cancel" size="small" severity="secondary" [text]="true" (onClick)="closeProfilePopover()"></p-button>
+            </div>
+          </div>
+        }
       </div>
 
       <p-button
