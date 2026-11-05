@@ -131,3 +131,14 @@
   font-size: 0.8rem;
   color: var(--app-text-subtle);
 }
+
+@media (max-width: 600px) {
+  .boards-page {
+    padding: 1.25rem;
+  }
+
+  .boards-header {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+}

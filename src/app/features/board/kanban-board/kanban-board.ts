@@ -35,8 +35,6 @@ type EditableField = 'title' | 'description' | 'dueDate' | 'priority' | null;
   styleUrl: './kanban-board.css',
 })
 export class KanbanBoard implements OnInit {
-  readonly MAX_COLUMNS = 4;
-
   boardId = '';
   boardName = '';
 
@@ -198,7 +196,7 @@ export class KanbanBoard implements OnInit {
   }
 
   get canAddColumn(): boolean {
-    return this.regularColumns.length < this.MAX_COLUMNS;
+    return true;
   }
 
   get hasActiveFilters(): boolean {
@@ -218,6 +216,8 @@ export class KanbanBoard implements OnInit {
     return Math.round((this.doneTaskCount / this.totalTaskCount) * 100);
   }
 
+  loading = true;
+
   async ngOnInit() {
     this.route.paramMap.subscribe(async (params) => {
       const newBoardId = params.get('boardId') ?? '';
@@ -232,6 +232,9 @@ export class KanbanBoard implements OnInit {
   }
 
   private async loadBoard() {
+    this.loading = true;
+    this.cdr.markForCheck();
+
     this.team = await this.buildTeam();
 
     const data = await this.board.getBoard(this.boardId);
@@ -251,7 +254,6 @@ export class KanbanBoard implements OnInit {
       }
     }
 
-    // reset any per-board UI state so it doesn't leak from the previously viewed board
     this.searchText = '';
     this.filterAssigneeIds = [];
     this.filterPriority = 'all';
@@ -260,6 +262,7 @@ export class KanbanBoard implements OnInit {
     this.showActivityPanel = false;
     this.openAssigneePickerCardId = null;
 
+    this.loading = false;
     this.cdr.markForCheck();
   }
 
@@ -663,35 +666,20 @@ export class KanbanBoard implements OnInit {
   }
 
   toggleAddColumn() {
-    if (!this.canAddColumn) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Column limit reached',
-        detail: `Max ${this.MAX_COLUMNS} columns (not counting Done)`,
-        life: 2500,
-      });
-      return;
-    }
     this.showAddColumnInput = !this.showAddColumnInput;
     this.newColumnTitle = '';
     this.cdr.markForCheck();
   }
 
   async addColumn() {
-    if (!this.canAddColumn) return;
     const title = this.newColumnTitle.trim();
     if (!title) return;
 
     try {
       const id = await this.board.addColumn(this.boardId, title);
-      const doneIndex = this.columns.findIndex((c) => c.isFixed);
       const newColumn: Column = { id, title, isFixed: false, cards: [], newCardTitle: '', showInput: false };
-
-      if (doneIndex === -1) {
-        this.columns.push(newColumn);
-      } else {
-        this.columns.splice(doneIndex, 0, newColumn);
-      }
+      const lastRegularIndex = this.columns.map((c) => c.isFixed).lastIndexOf(false);
+      this.columns.splice(lastRegularIndex + 1, 0, newColumn);
 
       this.newColumnTitle = '';
       this.showAddColumnInput = false;
@@ -799,6 +787,7 @@ export class KanbanBoard implements OnInit {
       const id = await this.board.addComment(this.boardId, column.id, card.id, text);
       card.comments.push({
         id,
+        authorId: this.auth.currentUser()?.id ?? '',
         authorName: this.userName,
         text,
         createdAt: Date.now(),
@@ -823,5 +812,9 @@ export class KanbanBoard implements OnInit {
       this.messageService.add({ severity: 'error', summary: 'Failed to delete comment', life: 2500 });
       this.cdr.markForCheck();
     }
+  }
+
+  isCommentMine(comment: Comment): boolean {
+    return comment.authorId === this.auth.currentUser()?.id;
   }
 }

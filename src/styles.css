@@ -42,10 +42,20 @@
   background: #1b2e4a;
   color: #7aa8e8;
 }
+:root.app-dark .column-drag-over {
+  background: #1b2e4a;
+  border-color: #7aa8e8;
+}
+
+:root.app-dark .card-drop-target::before {
+  background: #7aa8e8;
+}
+
 :root.app-dark .assignee-check-row-active {
   background: #1b2e4a;
   border-color: #3b82f6;
 }
+
 :root.app-dark .landing-feature-icon {
   background: #1b2e4a;
   color: #7aa8e8;

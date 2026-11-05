@@ -58,3 +58,14 @@
   font-weight: 600;
   text-decoration: none;
 }
+
+@media (max-width: 420px) {
+  .auth-wrapper {
+    padding: 1rem;
+  }
+
+  .auth-card {
+    width: 100%;
+    padding: 1.75rem;
+  }
+}

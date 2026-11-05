@@ -89,3 +89,21 @@
 .sidebar-view-all:hover {
   color: var(--app-text);
 }
+
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    width: 260px;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+    z-index: 1000;
+    box-shadow: 4px 0 16px rgba(0, 0, 0, 0.2);
+  }
+
+  :host(.sidebar-open) .sidebar {
+    transform: translateX(0);
+  }
+}

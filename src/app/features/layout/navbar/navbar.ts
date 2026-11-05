@@ -4,6 +4,7 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 import { AuthService } from '../../../core/services/auth.service';
 import { ThemeService } from '../../../core/services/theme.service';
 import { InviteService } from '../../../core/services/invite.service';
+import { UiService } from '../../../core/services/ui.service';
 
 @Component({
   selector: 'app-navbar',
@@ -16,7 +17,8 @@ export class Navbar implements OnInit {
   constructor(
     public auth: AuthService,
     public theme: ThemeService,
-    public inviteService: InviteService
+    public inviteService: InviteService,
+    public ui: UiService
   ) {}
 
   async ngOnInit() {

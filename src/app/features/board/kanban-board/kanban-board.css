@@ -3,14 +3,16 @@
    ============================================ */
 .board-page-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: 0.75rem 1rem;
   padding: 1.25rem 2rem 0;
   font-family: inherit;
 }
 
 .board-page-title {
-  flex: 1; /* pushes the Activity button to the right */
+  flex: 1 1 auto;
+  min-width: 200px; /* stops it from being crushed to near-zero before the row wraps */
   font-size: 1.3rem;
   font-weight: 800;
   margin: 0;
@@ -234,20 +236,17 @@
 }
 
 .board-regular-columns {
-  display: flex;
-  gap: 1.25rem;
-  align-items: flex-start;
-  overflow-x: auto;
-  overflow-y: hidden;
-  width: 0;
-  min-width: 100%;
-  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  align-items: start;
 }
 .board-single-track {
   grid-template-columns: 1fr;
 }
 .column {
   flex: 0 0 320px;
+  max-width: 300px;
   background: var(--app-surface-alt);
   border-radius: 10px;
   padding: 0.75rem;
@@ -263,8 +262,19 @@
 }
 
 .column-drag-over {
-  background: var(--p-primary-50, #e8f0fe);
-  border-color: var(--p-primary-color, #3b82f6);
+  background: #e8f0fe;
+  border-color: #3b82f6;
+}
+
+.card-drop-target::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #3b82f6;
+  border-radius: 999px;
 }
 
 .column-header {
@@ -342,7 +352,7 @@
    ============================================ */
 .add-column {
   min-width: 220px;
-  flex-shrink: 0;
+  max-width: 320px;
 }
 
 .add-column-trigger {
@@ -1012,4 +1022,56 @@
   background: var(--app-surface);
   color: var(--app-text);
   min-width: 200px;
+}
+
+@media (max-width: 900px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    padding: 1rem;
+  }
+
+  .board-regular-columns {
+    display: flex; /* override the desktop grid back to a scrollable row */
+    gap: 1rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    width: 0;
+    min-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .column {
+    flex: 0 0 85vw;
+    max-width: 320px;
+  }
+
+  .add-column {
+    min-width: 200px;
+    max-width: none;
+  }
+
+  .progress-section,
+  .filter-bar,
+  .board-page-header,
+  .column-limit-banner,
+  .activity-panel {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}
+
+.board-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 5rem 1.5rem;
+  color: var(--app-text-subtle);
+  font-size: 0.9rem;
+}
+
+.board-loading i {
+  font-size: 1.6rem;
 }

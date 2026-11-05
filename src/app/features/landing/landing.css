@@ -158,3 +158,22 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+@media (max-width: 480px) {
+  .landing-nav {
+    padding: 1rem 1.25rem;
+  }
+
+  .landing-hero {
+    padding: 3rem 1.25rem 2.5rem;
+  }
+
+  .landing-title {
+    font-size: 1.8rem;
+  }
+
+  .landing-features {
+    grid-template-columns: 1fr;
+    padding: 1.5rem 1.25rem 3rem;
+  }
+}

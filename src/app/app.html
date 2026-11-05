@@ -6,7 +6,10 @@
 
 <div class="app-layout">
   @if (auth.currentUser()) {
-    <app-sidebar></app-sidebar>
+    <app-sidebar [class.sidebar-open]="ui.sidebarOpen()"></app-sidebar>
+    @if (ui.sidebarOpen()) {
+      <div class="sidebar-backdrop" (click)="ui.closeSidebar()"></div>
+    }
   }
   <main class="app-main">
     <router-outlet></router-outlet>

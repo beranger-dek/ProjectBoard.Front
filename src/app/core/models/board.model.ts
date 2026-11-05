@@ -2,6 +2,7 @@ export type Priority = 'low' | 'medium' | 'high';
 
 export interface Comment {
   id: string;
+  authorId: string;
   authorName: string;
   text: string;
   createdAt: number;

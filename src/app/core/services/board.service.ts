@@ -52,6 +52,7 @@ export class BoardService {
             assigneeIds: card.assigneeIds,
             comments: card.comments.map((cm: any) => ({
               id: cm.id,
+              authorId: cm.authorId,
               authorName: cm.authorName,
               text: cm.text,
               createdAt: new Date(cm.createdAt).getTime(),

@@ -19,7 +19,7 @@ export class AuthService {
   private readonly TOKEN_KEY = 'auth_token';
   private readonly SESSION_KEY = 'auth_session';
 
-  currentUser = signal<{ email: string; name: string } | null>(this.loadSession());
+  currentUser = signal<{ id: string; email: string; name: string } | null>(this.loadSession());
 
   async getAllUsers(): Promise<{ id: string; email: string; name: string }[]> {
     const token = this.getToken();
@@ -54,7 +54,7 @@ export class AuthService {
 
   private persistSession(result: AuthResult) {
     localStorage.setItem(this.TOKEN_KEY, result.token);
-    const session = { email: result.user.email, name: result.user.name };
+    const session = { id: result.user.id, email: result.user.email, name: result.user.name };
     localStorage.setItem(this.SESSION_KEY, JSON.stringify(session));
     this.currentUser.set(session);
   }

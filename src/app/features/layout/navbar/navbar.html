@@ -1,5 +1,10 @@
 <nav class="navbar">
   <div class="navbar-left">
+    @if (auth.currentUser()) {
+      <button class="hamburger-btn" type="button" (click)="ui.toggleSidebar()" aria-label="Toggle menu">
+        <i class="pi pi-bars"></i>
+      </button>
+    }
     <a [routerLink]="['/boards']" class="navbar-logo">ProjectBoard</a>
   </div>
 
