@@ -1,0 +1,86 @@
+<div class="calendar-page">
+  <div class="calendar-header">
+    <h1>My Tasks</h1>
+    <p class="calendar-subtitle">Due cards across all your boards.</p>
+  </div>
+
+  @if (loading) {
+    <div class="calendar-empty">Loading...</div>
+  } @else {
+    <div class="calendar-card">
+      <div class="calendar-toolbar">
+        <button type="button" class="calendar-nav-btn" (click)="prevMonth()" aria-label="Previous month">
+          <i class="pi pi-chevron-left"></i>
+        </button>
+        <span class="calendar-month-label">{{ monthLabel }}</span>
+        <button type="button" class="calendar-nav-btn" (click)="nextMonth()" aria-label="Next month">
+          <i class="pi pi-chevron-right"></i>
+        </button>
+        <button type="button" class="calendar-today-btn" (click)="goToday()">Today</button>
+      </div>
+
+      <div class="calendar-grid">
+        <div class="calendar-weekday-row">
+          @for (label of weekdayLabels; track label) {
+            <div class="calendar-weekday">{{ label }}</div>
+          }
+        </div>
+
+        @for (week of weeks; track $index) {
+          <div class="calendar-week-row">
+            @for (day of week; track day.date.getTime()) {
+              <button
+                type="button"
+                class="calendar-day"
+                [class.calendar-day-outside]="!day.inMonth"
+                [class.calendar-day-today]="day.isToday"
+                [class.calendar-day-selected]="selectedDate && day.date.getTime() === selectedDate.getTime()"
+                (click)="selectDay(day.date)"
+              >
+                <span class="calendar-day-number">{{ day.date.getDate() }}</span>
+                @if (day.cards.length > 0) {
+                  <span class="calendar-day-dots">
+                    @for (card of day.cards.slice(0, 3); track card.cardId) {
+                      <span class="calendar-dot" [class]="'priority-' + card.priority"></span>
+                    }
+                    @if (day.cards.length > 3) {
+                      <span class="calendar-dot-more">+{{ day.cards.length - 3 }}</span>
+                    }
+                  </span>
+                }
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (selectedDate) {
+      <div class="calendar-day-detail">
+        <h2>{{ selectedDate | date: 'EEEE, MMMM d' }}</h2>
+
+        @if (selectedDayCards.length === 0) {
+          <p class="calendar-empty-day">No due tasks this day.</p>
+        } @else {
+          <div class="calendar-day-cards">
+            @for (card of selectedDayCards; track trackByCard($index, card)) {
+              <button type="button" class="calendar-day-card" (click)="openCard(card)">
+                <span class="calendar-dot" [class]="'priority-' + card.priority"></span>
+                <span class="calendar-day-card-text">
+                  <strong>{{ card.cardTitle }}</strong>
+                  <span class="calendar-day-card-meta">{{ card.boardName }} · {{ card.columnTitle }}</span>
+                </span>
+                <i class="pi pi-chevron-right"></i>
+              </button>
+            }
+          </div>
+        }
+      </div>
+    } @else if (cards.length === 0) {
+      <div class="calendar-empty">
+        <i class="pi pi-calendar"></i>
+        <p>No upcoming due dates across your boards.</p>
+      </div>
+    }
+  }
+</div>

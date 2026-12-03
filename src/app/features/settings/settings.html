@@ -1,0 +1,96 @@
+<div class="settings-page">
+  <div class="settings-header">
+    <h1>Settings</h1>
+  </div>
+
+  @if (auth.currentUser(); as user) {
+    <div class="settings-sections">
+
+      <section class="settings-card">
+        <div class="settings-card-header">
+          <h2>Profile</h2>
+          <p class="settings-card-subtitle">Your display name and avatar color, shown to everyone you collaborate with.</p>
+        </div>
+
+        <div class="settings-profile-preview">
+          <span class="settings-avatar" [style.background]="colorDraft">{{ getInitials(nameDraft || user.name) }}</span>
+          <span class="settings-email">{{ user.email }}</span>
+        </div>
+
+        <div class="settings-field">
+          <label>Name</label>
+          <input pInputText type="text" [(ngModel)]="nameDraft" class="settings-name-input" />
+        </div>
+
+        <div class="settings-field">
+          <label>Avatar color</label>
+          <div class="settings-swatch-grid">
+            @for (color of avatarColors; track color) {
+              <button
+                class="settings-swatch"
+                type="button"
+                [style.background]="color"
+                [class.settings-swatch-active]="colorDraft === color"
+                (click)="colorDraft = color"
+              ></button>
+            }
+          </div>
+        </div>
+
+        <div class="settings-card-actions">
+          <p-button label="Save changes" [loading]="savingProfile" (onClick)="saveProfile()"></p-button>
+        </div>
+      </section>
+
+      <section class="settings-card">
+        <div class="settings-card-header">
+          <h2>Notifications</h2>
+          <p class="settings-card-subtitle">Choose what ProjectBoard emails you about.</p>
+        </div>
+
+        <div class="settings-toggle-row">
+          <div class="settings-toggle-text">
+            <span class="settings-toggle-title">Board invites</span>
+            <span class="settings-toggle-desc">Get an email when someone invites you to a board.</span>
+          </div>
+          <button
+            type="button"
+            class="settings-toggle"
+            [class.settings-toggle-on]="emailNotificationsEnabled"
+            [disabled]="savingNotifications"
+            (click)="toggleEmailNotifications()"
+            [attr.aria-pressed]="emailNotificationsEnabled"
+            aria-label="Toggle email notifications for board invites"
+          >
+            <span class="settings-toggle-knob"></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="settings-card">
+        <div class="settings-card-header">
+          <h2>Appearance</h2>
+          <p class="settings-card-subtitle">Switch between light and dark mode.</p>
+        </div>
+
+        <div class="settings-toggle-row">
+          <div class="settings-toggle-text">
+            <span class="settings-toggle-title">Dark mode</span>
+            <span class="settings-toggle-desc">Applies across the whole app.</span>
+          </div>
+          <button
+            type="button"
+            class="settings-toggle"
+            [class.settings-toggle-on]="theme.isDark()"
+            (click)="theme.toggle()"
+            [attr.aria-pressed]="theme.isDark()"
+            aria-label="Toggle dark mode"
+          >
+            <span class="settings-toggle-knob"></span>
+          </button>
+        </div>
+      </section>
+
+    </div>
+  }
+</div>

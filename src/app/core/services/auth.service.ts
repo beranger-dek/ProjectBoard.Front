@@ -9,11 +9,42 @@ interface ApiUser {
   name: string;
   email: string;
   avatarColor: string;
+  emailNotificationsEnabled: boolean;
 }
 
 interface AuthResult {
   token: string;
-  user: { id: string; name: string; email: string; avatarColor: string };
+  user: { id: string; name: string; email: string; avatarColor: string; emailNotificationsEnabled: boolean };
+}
+
+export interface CurrentUser {
+  id: string;
+  email: string;
+  name: string;
+  avatarColor: string;
+  emailNotificationsEnabled: boolean;
+}
+
+interface ApiUpcomingCard {
+  cardId: string;
+  boardId: string;
+  boardName: string;
+  columnId: string;
+  columnTitle: string;
+  cardTitle: string;
+  dueDate: string;
+  priority: string;
+}
+
+export interface UpcomingCard {
+  cardId: string;
+  boardId: string;
+  boardName: string;
+  columnId: string;
+  columnTitle: string;
+  cardTitle: string;
+  dueDate: Date;
+  priority: 'low' | 'medium' | 'high';
 }
 
 @Injectable({ providedIn: 'root' })
@@ -21,7 +52,7 @@ export class AuthService {
   private readonly TOKEN_KEY = 'auth_token';
   private readonly SESSION_KEY = 'auth_session';
 
-  currentUser = signal<{ id: string; email: string; name: string; avatarColor: string } | null>(this.loadSession());
+  currentUser = signal<CurrentUser | null>(this.loadSession());
 
   constructor(private http: HttpClient, private router: Router) {}
 
@@ -71,6 +102,23 @@ export class AuthService {
     }
   }
 
+  async updateNotificationPreferences(emailNotificationsEnabled: boolean): Promise<void> {
+    await firstValueFrom(
+      this.http.patch(
+        `${environment.apiUrl}/users/me/notifications`,
+        { emailNotificationsEnabled },
+        { headers: { Authorization: `Bearer ${this.getToken()}` } }
+      )
+    );
+
+    const current = this.currentUser();
+    if (current) {
+      const updated = { ...current, emailNotificationsEnabled };
+      localStorage.setItem(this.SESSION_KEY, JSON.stringify(updated));
+      this.currentUser.set(updated);
+    }
+  }
+
   private persistSession(result: AuthResult) {
     localStorage.setItem(this.TOKEN_KEY, result.token);
     const session = {
@@ -78,9 +126,28 @@ export class AuthService {
       email: result.user.email,
       name: result.user.name,
       avatarColor: result.user.avatarColor,
+      emailNotificationsEnabled: result.user.emailNotificationsEnabled,
     };
     localStorage.setItem(this.SESSION_KEY, JSON.stringify(session));
     this.currentUser.set(session);
+  }
+
+  async getUpcomingCards(): Promise<UpcomingCard[]> {
+    const cards = await firstValueFrom(
+      this.http.get<ApiUpcomingCard[]>(`${environment.apiUrl}/users/me/upcoming-cards`, {
+        headers: { Authorization: `Bearer ${this.getToken()}` },
+      })
+    );
+    return cards.map((c) => ({
+      cardId: c.cardId,
+      boardId: c.boardId,
+      boardName: c.boardName,
+      columnId: c.columnId,
+      columnTitle: c.columnTitle,
+      cardTitle: c.cardTitle,
+      dueDate: new Date(c.dueDate),
+      priority: c.priority.toLowerCase() as 'low' | 'medium' | 'high',
+    }));
   }
 
   getToken(): string | null {

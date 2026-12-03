@@ -36,4 +36,16 @@ export const routes: Routes = [
         title: "ProjectBoard | Mailbox",
         canActivate: [authGuard],
     },
+    {
+        path: 'settings',
+        loadComponent: () => import('./features/settings/settings').then(m => m.Settings),
+        title: "ProjectBoard | Settings",
+        canActivate: [authGuard],
+    },
+    {
+        path: 'calendar',
+        loadComponent: () => import('./features/calendar/calendar').then(m => m.Calendar),
+        title: "ProjectBoard | My Tasks",
+        canActivate: [authGuard],
+    },
 ];
