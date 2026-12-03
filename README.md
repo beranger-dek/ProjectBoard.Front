@@ -85,6 +85,22 @@ src/app/
 
 ## Roadmap
 
-- Real-time sync across clients (SignalR)
-- Automated end-to-end tests
-- Production deployment setup
+Priority legend: 🔴 blocker for "it just runs" · 🟡 important polish · 🟢 nice-to-have extension
+
+### 🔴 Make it trivially runnable
+- [ ] Deploy a live, hosted demo (Vercel / Netlify) pointed at a hosted API, and link it at the top of this README — the single highest-impact item for someone who won't clone and run the code
+- [ ] Docker setup matching the backend's, so the whole stack runs with one command
+
+### 🔴 Correctness & safety
+- [ ] Reflect board-role (Owner/Member) permissions in the UI once the backend enforces them — hide actions a Member shouldn't see
+- [ ] Expand real test coverage — a few `.spec.ts` scaffolds exist (mostly default "should create" tests), nothing meaningful yet
+
+### 🟡 Polish
+- [ ] Forgot/reset password flow (pairs with the backend item)
+- [ ] Remove or finish the unused `dashboard/` scaffold — currently dead code, not routed anywhere
+- [ ] Audit loading/error states for consistency across all pages
+- [ ] GitHub Actions CI: build + test on push
+
+### 🟢 Nice-to-have extensions
+- [ ] Real-time sync across clients (SignalR) instead of manual refresh
+- [ ] Screenshots / a short demo GIF in this README
